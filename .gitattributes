@@ -1,9 +1,2 @@
-* text=auto eol=lf
-
-*.png binary
-*.jpg binary
-*.jpeg binary
-*.gif binary
-*.pdf binary
-*.woff binary
-*.woff2 binary
+# Preserve the byte-exact archival rules fixture used by the SHA-256 test.
+mobility-reliability-platform/packages/firebase-rules/test/fixtures/live-legacy-20261019.rules -text whitespace=-blank-at-eol

@@ -1,0 +1,76 @@
+{
+  "date": "2026-10-19",
+  "status": "Source frozen after passing tests. User postponed release; build8 is not archived or uploaded. Native recovery remains unverified.",
+  "reportedSymptom": "Internal owner reported TestFlight1.0.0(7) indefinitely checking the Firebase account after entering the SMS verification code. Root confirmed the server-side Auth sign-in succeeded. A brief home-screen report was followed by another report of the spinner; it is not recorded as recovery.",
+  "sourceConfirmedRace": {
+    "sdk": "Installed @react-native-firebase/auth26.3.3",
+    "nativeTokenEvent": "lib/index.ts:222-225 calls _setUser on auth_id_token_changed and emits onIdTokenChanged, not onAuthStateChanged.",
+    "wrapperReplacement": "lib/index.ts:_setUser and _setUserCredential create new UserClass objects. lib/ConfirmationResult.ts:30-33 invokes _setUserCredential after confirmation.",
+    "appBug": "Strict SDK object identity checks after awaits silently discarded same-UID wrapper replacements, leaving checking without another Auth event. Initialization and phone SDK operations also lacked complete bounded recovery.",
+    "qualification": "These source defects are deterministically reproduced, not proof of the precise stalled native boundary or its only cause on the physical phone."
+  },
+  "red": {
+    "command": "rtk proxy pnpm --filter @mobility-reliability/mobile exec vitest run src/product/firebaseRuntime.initialization.test.ts",
+    "initialResult": "8/8 failed in84ms before initialization fixes.",
+    "minimalCommand": "rtk proxy pnpm --filter @mobility-reliability/mobile exec vitest run src/product/firebaseRuntime.initialization.test.ts -t 'replacement wrapper'",
+    "minimalResult": "1 failed,8 skipped in91ms: replacing currentUser with a same-UID wrapper while capture-stop awaited left phase checking instead of ready.",
+    "logoutRegression": "Before correction, held native capture-stop prevented official SDK logout: expected one signOut call after20s fake time, received zero.",
+    "phoneSdkResult": "8 failed,20 passed in156ms before phone SDK correction: hung send/confirm, missing Auth event after successful confirmation, stale send/failure/reset, stale SDK actor replacement and stale Auth callback."
+  },
+  "fix": {
+    "identity": "UID plus login-session generation, not SDK wrapper identity. Old A work stays invalid after A->B->signed-out->new A, while same-session same-UID wrapper refresh remains valid.",
+    "initializationDeadline": "30s watchdog covers missing Auth callback, native capture-stop, local account selection, identity tokens, deletion status and withdrawal cleanup. Shared identity-token work is also bounded15s.",
+    "phoneSdkDeadline": "Official send and confirm SDK promises are each bounded30s and fenced by phone-operation/session generations. Late results cannot overwrite a newer account or reset. Successful official confirmation without an Auth callback reinitializes actual SDK currentUser through normal gates; it does not directly set ready.",
+    "failClosed": "Failure clears the repository and local telemetry authority. Unexpected actor changes remain errors. No fake authentication, AppCheck debug fallback, permission grant, capture start or server validation bypass was added.",
+    "retry": "Error-screen retry creates fresh initialization using the actual SDK account. Other-account logout is a separate explicit action.",
+    "signOut": "Local authority is revoked immediately; native stop has10s bound, followed by official SDK logout with15s bound and account-session fence. Timeout is not proof that OS capture stopped.",
+    "safeErrors": "Initialization stages and deadlines use fixed Korean guidance, not raw provider exceptions, tokens or actor IDs."
+  },
+  "green": {
+    "mobileCommand": "rtk proxy pnpm --filter @mobility-reliability/mobile test",
+    "mobileResult": "382 passed,37 files; final run duration1.37s, started2026-10-19 22:27:29 KST. Earlier stages passed353/36 and373/37.",
+    "typecheckCommand": "rtk proxy pnpm --filter @mobility-reliability/mobile typecheck",
+    "typecheckResult": "pass; exit0",
+    "actualHookCases": 28,
+    "pureTenantRoutingCases": 17,
+    "actualAppErrorRouteCases": 2,
+    "coverage": [
+      "Same-UID SDK wrapper changes during initialization, repository tokens and telemetry tokens",
+      "A->B->signed-out->new A rejects old credentials and repository continuations",
+      "Missing Auth callback, hung native stop, DB selection, tokens and status fetch",
+      "Late success, stale Auth callback, disposal and fresh retry",
+      "Safe status503/AppCheck error handling and bounded explicit logout",
+      "Hung phone SDK send/confirm after signed-out initialization watchdog ended",
+      "Successful official confirmation without Auth event performs fresh normal initialization",
+      "Old phone outcomes cannot overwrite a newer ready account; unexpected SDK actor rewind fails closed",
+      "Actual App error route retries without implicit logout",
+      "Exact reserved UID tenant routing keeps actual Firebase API headers, server403 and GPS authority gates"
+    ],
+    "qualification": "Actual hook/App call-site tests use fake React/native SDK boundaries and fake timers. They are source regressions, not native simulator/device E2E or Firebase service success."
+  },
+  "liveConfigurationDistinction": "Root independently reported approved AppAttest registration and minimal Firestore Rules publication at2026-10-19T13:16:33Z. This workstream changed neither. Account deletion status is not disabled by the deletion-request feature flag. Native boundary logs and device verification remain missing; neither source tests nor live configuration establish recovery.",
+  "reservedReviewTenantRouting": {
+    "requestedByUser": true,
+    "exactFirebaseUids": ["surisuri-review-beneficiary-v1", "surisuri-review-repairer-v1"],
+    "dedicatedTenant": "019a0180-1a10-7ef1-8e01-000000000001",
+    "reasonForUuid": "The real telemetry gateway requires UUID tenant/device identifiers. The earlier proposed textual tenant was replaced, not allowed by weakening validation.",
+    "allOtherUids": "Existing canonical tenant, including owner, null and all case/whitespace/prefix/suffix near-matches.",
+    "implementation": "Pure tenantForFirebaseUid helper selects only the Firebase repository candidate tenant. There is no UI/query selector, hidden login, mock repository, claim-selected tenant or arbitrary prefix mapping.",
+    "boundaryTests": "17 pure tests plus3 actual hook/repository cases retain signed actor UID, ID/AppCheck headers, server membership rejection and GPS default-off authority guards.",
+    "provisioning": "Separate backend workstream owns fixture provisioning. This source change performs zero Auth, Firestore or test-phone writes and does not prove live fixtures exist."
+  },
+  "release": {
+    "candidateVersion": "1.0.0",
+    "candidateBuild": "8",
+    "numbering": "Expo app.json, native Info.plist and both pbxproj CURRENT_PROJECT_VERSION values are8.",
+    "userPostponedRelease": true,
+    "sourceFrozen": true,
+    "archiveCreated": false,
+    "uploaded": false,
+    "prebuildPodsOrDependencyMutation": false,
+    "physicalRecoveryVerified": false,
+    "handoff": "No build/upload is authorized by this evidence. User postponed release to reconsider design; build7 archive is preserved. Root controls any later native work."
+  },
+  "incident": "../incidents/2026-10-19-sev2-native-post-auth-initialization.md",
+  "update": "../product-updates/UPD-20261019-15-native-auth-initialization.json"
+}

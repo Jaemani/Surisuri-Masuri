@@ -1,0 +1,7 @@
+{
+  "date": "2026-10-07",
+  "change": "Connect existing public support/privacy pages by default rather than hiding links when release environment variables are empty; retain validation of explicit overrides.",
+  "loginBrand": "Replace the remaining generic tools icon on native sign-in with the service's transparent symbol in a rounded light frame.",
+  "verification": "../evidence/EVD-20261007-001-service-entry-links.json",
+  "distribution": "Source changes tested locally; not yet included in an uploaded binary. Latest uploaded binary remains build 5."
+}

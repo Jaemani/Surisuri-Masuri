@@ -4,9 +4,10 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { DomainCommandError, assertIdempotencyKey, bodyHash, safeId } from './canonical.js';
 import { FirestoreDomainCommandStore } from './firebase-store.js';
-import { normalizeCreateCommand, normalizeSubsidyCommand, normalizeTransitionCommand } from './workflow.js';
+import { normalizeCreateCommand, normalizeEndTelemetryTripCommand, normalizeRegisterAppInstallationCommand, normalizeStartTelemetryTripCommand, normalizeSubsidyCommand, normalizeTransitionCommand } from './workflow.js';
 import type { ActorContext, Role } from './types.js';
 import type { CommandStore } from './store.js';
+import { activeWindow } from './validity.js';
 
 export interface HttpRequestLike {
   method?: string;
@@ -37,6 +38,10 @@ export async function resolveActorContext(uidToken: string, appCheckToken: strin
   ]);
   const tenantId = safeId(tenantCandidate, 'tenantId');
   const db = getFirestore(app);
+  const deletion = await db.doc(`accountDeletionRequests/${decodedIdToken.uid}`).get();
+  if (deletion.exists && deletion.data()?.state !== 'cancelled') {
+    throw new DomainCommandError('ACCOUNT_DELETION_PENDING', '탈퇴 요청 중에는 서비스와 위치 수집을 사용할 수 없습니다.', 403);
+  }
   const [tenantSnapshot, membershipSnapshot] = await Promise.all([
     db.doc(`tenants/${tenantId}`).get(),
     db.doc(`tenants/${tenantId}/memberships/${decodedIdToken.uid}`).get(),
@@ -47,22 +52,11 @@ export async function resolveActorContext(uidToken: string, appCheckToken: strin
   const membership = membershipSnapshot.data() as { tenant_id?: string; firebase_uid?: string; status?: string; roles?: unknown; person_id?: string; valid_from?: unknown; valid_to?: unknown } | undefined;
   if (membership?.tenant_id !== tenantId || membership.firebase_uid !== decodedIdToken.uid || membership.status !== 'active' || !Array.isArray(membership.roles)) throw new DomainCommandError('MEMBERSHIP_REQUIRED', 'The authenticated user is not an active member of this institution.', 403);
   const now = Date.now();
-  const validFrom = firestoreMillis(membership.valid_from);
-  const validTo = membership.valid_to === undefined || membership.valid_to === null ? undefined : firestoreMillis(membership.valid_to);
-  if (validFrom === undefined || validFrom > now || (validTo !== undefined && now >= validTo)) throw new DomainCommandError('MEMBERSHIP_EXPIRED', 'The institution membership is outside its validity period.', 403);
+  if (!activeWindow(membership.valid_from, membership.valid_to, now)) throw new DomainCommandError('MEMBERSHIP_EXPIRED', 'The institution membership is outside its validity period.', 403);
   const roles = membership.roles.filter((role): role is Role => ['beneficiary', 'guardian', 'case_worker', 'repairer', 'tenant_admin', 'auditor'].includes(String(role)));
   if (roles.length === 0 || roles.length !== membership.roles.length) throw new DomainCommandError('MEMBERSHIP_INVALID', 'The institution membership has no valid role.', 403);
   if (Array.isArray(tenant.allowed_app_ids) && !tenant.allowed_app_ids.includes(decodedAppCheck.appId)) throw new DomainCommandError('APP_NOT_ALLOWED', 'This application is not allowed for the institution.', 403);
   return { uid: decodedIdToken.uid, tenantId, roles, ...(membership.person_id === undefined ? {} : { personId: membership.person_id }), appId: decodedAppCheck.appId };
-}
-
-function firestoreMillis(value: unknown): number | undefined {
-  if (value && typeof value === 'object' && 'toMillis' in value && typeof (value as { toMillis?: unknown }).toMillis === 'function') return (value as { toMillis(): number }).toMillis();
-  if (typeof value === 'string') {
-    const parsed = Date.parse(value);
-    return Number.isNaN(parsed) ? undefined : parsed;
-  }
-  return undefined;
 }
 
 export async function createRepairRequestHandler(request: HttpRequestLike, response: HttpResponseLike, overrides?: Partial<CommandDependencies>) {
@@ -77,7 +71,19 @@ export async function appendSubsidyTransactionHandler(request: HttpRequestLike, 
   return execute(request, response, 'subsidy', overrides);
 }
 
-async function execute(request: HttpRequestLike, response: HttpResponseLike, operation: 'create' | 'transition' | 'subsidy', overrides?: Partial<CommandDependencies>) {
+export async function startTelemetryTripHandler(request: HttpRequestLike, response: HttpResponseLike, overrides?: Partial<CommandDependencies>) {
+  return execute(request, response, 'telemetry_start', overrides);
+}
+
+export async function registerAppInstallationHandler(request: HttpRequestLike, response: HttpResponseLike, overrides?: Partial<CommandDependencies>) {
+  return execute(request, response, 'register_installation', overrides);
+}
+
+export async function endTelemetryTripHandler(request: HttpRequestLike, response: HttpResponseLike, overrides?: Partial<CommandDependencies>) {
+  return execute(request, response, 'telemetry_end', overrides);
+}
+
+async function execute(request: HttpRequestLike, response: HttpResponseLike, operation: 'create' | 'transition' | 'subsidy' | 'register_installation' | 'telemetry_start' | 'telemetry_end', overrides?: Partial<CommandDependencies>) {
   try {
     if (request.method !== 'POST') throw new DomainCommandError('METHOD_NOT_ALLOWED', 'Only POST is supported.', 405);
     const idempotencyKey = singleHeader(request.headers, 'idempotency-key');
@@ -98,6 +104,18 @@ async function execute(request: HttpRequestLike, response: HttpResponseLike, ope
     if (operation === 'transition') {
       const command = normalizeTransitionCommand(payload);
       return response.status(200).json(await store.transitionRepair({ actor, command, idempotencyKey, bodyHash: hash }));
+    }
+    if (operation === 'telemetry_start') {
+      const command = normalizeStartTelemetryTripCommand(payload);
+      return response.status(201).json(await store.startTelemetryTrip({ actor, command, idempotencyKey, bodyHash: hash }));
+    }
+    if (operation === 'register_installation') {
+      const command = normalizeRegisterAppInstallationCommand(payload);
+      return response.status(201).json(await store.registerAppInstallation({ actor, command, idempotencyKey, bodyHash: hash }));
+    }
+    if (operation === 'telemetry_end') {
+      const command = normalizeEndTelemetryTripCommand(payload);
+      return response.status(200).json(await store.endTelemetryTrip({ actor, command, idempotencyKey, bodyHash: hash }));
     }
     const command = normalizeSubsidyCommand(payload);
     return response.status(200).json(await store.appendSubsidy({ actor, command, idempotencyKey, bodyHash: hash }));

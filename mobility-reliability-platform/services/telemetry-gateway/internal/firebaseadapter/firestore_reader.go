@@ -110,7 +110,11 @@ func (r *FirestoreSnapshotReader) Load(
 		return authorization.Snapshot{}, authorization.ErrSnapshotUnavailable
 	}
 
-	return assembleAuthorizationSnapshot(
+	withdrawal, err := readWithdrawalState(readContext, r.client, r.getAll, principal.FirebaseUID)
+	if err != nil {
+		return authorization.Snapshot{}, err
+	}
+	snapshot := assembleAuthorizationSnapshot(
 		tenant,
 		membership,
 		installation,
@@ -118,7 +122,9 @@ func (r *FirestoreSnapshotReader) Load(
 		assignment,
 		consent,
 		consentState,
-	), nil
+	)
+	snapshot.AccountDeletionState = withdrawal
+	return snapshot, nil
 }
 
 func (r *FirestoreSnapshotReader) readExact(

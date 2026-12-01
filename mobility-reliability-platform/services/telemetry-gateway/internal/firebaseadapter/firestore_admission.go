@@ -2057,16 +2057,24 @@ func (transaction firestoreAdmissionTransaction) LoadAuthorization(
 	if err := relatedDocuments[1].DataTo(&consentState); err != nil {
 		return authorizationRead{}, authorization.ErrSnapshotUnavailable
 	}
+	withdrawal, err := readWithdrawalState(ctx, transaction.client, func(_ context.Context, refs []*firestore.DocumentRef) ([]*firestore.DocumentSnapshot, error) {
+		return transaction.transaction.GetAll(refs)
+	}, principal.FirebaseUID)
+	if err != nil {
+		return authorizationRead{}, err
+	}
+	snapshot := assembleAuthorizationSnapshot(
+		tenant,
+		membership,
+		installation,
+		trip,
+		assignment,
+		consent,
+		consentState,
+	)
+	snapshot.AccountDeletionState = withdrawal
 	return authorizationRead{
-		Snapshot: assembleAuthorizationSnapshot(
-			tenant,
-			membership,
-			installation,
-			trip,
-			assignment,
-			consent,
-			consentState,
-		),
+		Snapshot: snapshot,
 		ReadTime: readTime,
 	}, nil
 }

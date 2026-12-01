@@ -1,0 +1,94 @@
+{
+  "date": "2026-10-19",
+  "status": "source-and-emulator-verified-live-import-not-executed",
+  "tool": "scripts/import-managed-research-stage.mjs",
+  "default": "Read-only staging plan; does not open an Admin gateway or inspect credentials without explicit apply.",
+  "writeGuards": [
+    "Explicit --apply-staged, project soo-ri, exact current planDigest and separate private staging-only authorization; no target override.",
+    "Authorization binds project, tenant, target, digest, purpose and actual operator; expires within24hours and acknowledges unverified dates/components and no operational recommendation/activation.",
+    "State must remain STAGED with both copy/consumer readiness booleans false and canonical inventory digest unchanged.",
+    "Read the current deployed Firestore release/ruleset via service-account API; exact tested source hash required, re-read before create to reject ruleset drift.",
+    "Recompute dataset/key baselines and every export row repair/device HMAC against current narrow source projections; every device group must have exactly one selected-tenant canonical alias target.",
+    "Re-read all local input baselines immediately before create; changed or newly appearing exclusion ledger blocks.",
+    "Preflight absent target and atomic Admin document.create precondition. Existing or concurrent-created target is never overwritten or retried with set/update.",
+    "Only three reviewed same-lineage artifact paths are accepted by the live-import loader. No console approved registry changes.",
+    "Output excludes rows, key bytes, auth tokens, source identities and provider error text. No source file overwrite, account deletion, READY or flags path exists."
+  ],
+  "tests": {
+    "node": {
+      "passed": 22,
+      "failed": 0,
+      "command": "rtk proxy node --test scripts/managed-research-import.test.mjs scripts/managed-research-migration.test.mjs scripts/local-repair-export-erasure.test.mjs"
+    },
+    "redGreenObserved": [
+      "Missing importer -> default-dry-run implementation",
+      "Unapproved project/digest -> guard",
+      "Unverified live Rules -> exact-source guard",
+      "Unverified source binding -> current HMAC/tenant guard",
+      "Unimplemented create -> create-only boundary",
+      "Missing local snapshot verifier -> fail-closed guard"
+    ],
+    "adminCreateEmulator": {
+      "passed": 1,
+      "failed": 0,
+      "project": "demo-managed-import-fixture",
+      "test": "managed-research-import-emulator.test.mjs",
+      "proof": "A real emulator Admin create succeeds once; repeated creation with deliberately stale absent preflight returns ALREADY_EXISTS and leaves stored document unchanged."
+    },
+    "testedLocalRules": {
+      "passed": 46,
+      "failed": 0,
+      "sha256": "bc47353f8e98668cecdfa5d88d70a5a545bc93e40386ddcabceca8b6595cb484",
+      "scope": "Historical pre-server-projection canonical client policy only; no longer the production source"
+    },
+    "domainTypecheckAndFirebaseBundle": "passed",
+    "actualPrivateDefaultDryRun": {
+      "passed": true,
+      "rows": 134,
+      "artifacts": 3,
+      "bytes": 50560,
+      "cloudWrites": 0,
+      "planDigest": "c79ac8709aff11132bacbd99d380c34c2093de827adf4385aa9a25ca2507d712"
+    },
+    "currentProductionPolicy": {
+      "passed": 22,
+      "failed": 0,
+      "sha256": "e4d25924e8cb844af45a670b921744703a4bbc74b835ef96afb0408b086c5eda",
+      "deployed": false
+    }
+  },
+  "readOnlyLiveRulesAudit": {
+    "release": "projects/soo-ri/releases/cloud.firestore",
+    "ruleset": "projects/soo-ri/rulesets/e875c835-3acc-43e0-8c0d-d7c07649a276",
+    "bytes": 994,
+    "sha256": "113aca43a6c813e6e177106f168fb229971b8dbfbf241f13a29eeea529b64d21",
+    "matchesTestedLocalSource": false,
+    "liveConditions": "Authenticated read/write on explicit users, vehicles, repairs, selfChecks one-document roots; repairStations authenticated read only; own-UID user_welfare_reports read only. No recursive/global allow exists. Other paths, including the managed root, are implicitly denied.",
+    "caution": "The pre-existing signed-in legacy grants are broader than owner-scoped rules, but this audit did not alter them. An additive deny cannot override an overlapping allow in Firestore; inspected current allows do not overlap the managed root.",
+    "minimalReviewProposal": "Preserve the six legacy collection conditions, explicitly deny private managed/deletion roots and unknown paths, then emulator-test that exact source. Do not deploy the whole13381byte local rules over production legacy rules without scope review. A different source hash is not accepted automatically by the importer.",
+    "effect": "Initial full-local-source pin blocked the994byte remote policy. Subsequent EVD-20261019-013 proved the exact historical policy denies every managed-root/subcollection matrix operation, so an explicitly STAGED-only provenance pin was added. This is not legacy PII remediation or release readiness.",
+    "writes": 0
+  },
+  "migrationGateScope": {
+    "verified": "Fixed export134 HMAC rows and21 selected-tenant canonical device alias groups; exact dataset/key/ledger and artifact hashes.",
+    "notVerifiedByThisImport": "Date/component meaning, final purpose/consent authority, complete controller-copy disposition, independent-controller recipient obligations, operational model validity or deployed erasure lifecycle.",
+    "authorizationMeaning": "Permission for one controlled STAGED copy under the user release instruction only; not a fabricated owner-complete inventory attestation."
+  },
+  "notPerformed": [
+    "Live STAGED write",
+    "Rules deployment",
+    "Original file overwrite or deletion",
+    "Real account deletion",
+    "Readiness/activation flag change",
+    "Derived publication approval",
+    "Console/native modification"
+  ],
+  "followup": {
+    "evidence": "EVD-20261019-013-live-legacy-rule-boundary.json",
+    "incident": "INC-20261019-01",
+    "fullReleaseAuthorized": false,
+    "legacyClientIncidentResolved": false,
+    "actualLiveImportExecuted": false,
+    "stageOnlyHistoricalPin": "113aca43a6c813e6e177106f168fb229971b8dbfbf241f13a29eeea529b64d21"
+  }
+}

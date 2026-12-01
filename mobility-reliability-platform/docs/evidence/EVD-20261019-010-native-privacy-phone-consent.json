@@ -1,0 +1,106 @@
+{
+  "date": "2026-10-19",
+  "scope": "Read-only build6 native privacy/signature audit, phone-auth consent correction and verified signed build7 archive uploaded to Apple. Apple processing, TestFlight installation and native E2E are separate gates; no App Review submission or physical-device E2E success is claimed.",
+  "build6Archive": "/Users/jaeman/Library/Developer/Xcode/Archives/2026-10-19/app 10-19-26, 3.45 PM.xcarchive",
+  "privacyManifests": {
+    "embeddedFiles": 15,
+    "plistLint": "All 15 passed plutil -lint.",
+    "requiredReasonValidation": "Every declared category/reason pair matches the current Apple documentation JSON possible-values list; all declared reason arrays are nonempty. This validates declarations, not every runtime API use or purpose compliance.",
+    "rootCategories": {
+      "UserDefaults": ["CA92.1", "1C8F.1", "C56D.1"],
+      "FileTimestamp": ["0A2A.1", "3B52.1", "C617.1"],
+      "DiskSpace": ["E174.1", "85F4.1"],
+      "SystemBootTime": ["35F9.1"]
+    },
+    "bundles": ["ExpoConstants_privacy", "ExpoFileSystem_privacy", "ExpoTaskManager_privacy", "FBLPromises_Privacy", "FirebaseAuth_Privacy", "FirebaseCoreExtension_Privacy", "FirebaseCoreInternal_Privacy", "FirebaseCore_Privacy", "GTMSessionFetcher_Core_Privacy", "GoogleUtilities_Privacy", "app root", "Promises_Privacy", "React-Core_privacy", "React-cxxreact_privacy", "React-timing_privacy"],
+    "firebaseAndGoogleSourceManifests": "Installed FirebaseAuth/Core/CoreExtension/CoreInternal, GoogleUtilities, GTMSessionFetcher, FBLPromises and Promises source-manifest content matches an embedded archive manifest after plist JSON conversion.",
+    "trackingDeclarations": "All 15 declare tracking false and no tracking domains; this is not a network-behavior audit.",
+    "collectedDataCaveat": "Root app collected-data array is empty. FirebaseAuth declares linked UserID for app functionality and unlinked OtherDiagnosticData for analytics. Do not interpret empty root data as no app collection or complete App Privacy answers. Public policy and App Store metadata have separate evidence."
+  },
+  "signatures": {
+    "archiveAppDeepStrict": "pass: codesign --verify --deep --strict --verbose=2",
+    "frameworks": ["ExpoModulesJSI.framework", "hermesvm.framework"],
+    "frameworkStrictVerification": "Both pass and are signed by Apple Distribution: Jaeman Lee (JAZ95S4DTM), TeamIdentifier JAZ95S4DTM.",
+    "upstreamHermesObservation": "Installed Meta hermesvm.xcframework and its ios-arm64 slice are unsigned before app embedding and have no separate privacy manifest. This is not a listed-SDK failure: the Meta Hermes maintainer and React Native community explicitly distinguish Apple's listed Imgur/Hermes from the Meta JavaScript engine.",
+    "qualification": "App-distribution signatures do not independently establish upstream binary vendor provenance. No signing identity, certificate, profile or keychain security was changed."
+  },
+  "build6Completeness": {
+    "bundleId": "com.jaemani.surisurimasuri",
+    "version": "1.0.0",
+    "build": "6",
+    "minimumOS": "16.4",
+    "sdk": "iphoneos26.5",
+    "xcodeBuild": "17F113",
+    "deviceFamilies": [1, 2],
+    "backgroundModes": ["fetch", "location", "remote-notification"],
+    "encryptionFlag": "ITSAppUsesNonExemptEncryption is absent in archive; Apple export-compliance answer was handled separately in App Store Connect (EVD008).",
+    "submissionPreflight": "Repository check-app-store-readiness still blocks 9/10 gates. Signed/processed/selected build evidence is not equivalent to review readiness.",
+    "appleProcessingEvidence": "EVD-20261019-008-asc-build6-selection.json records build6 Validated and selected/saved, Prepare for Submission, not submitted for review."
+  },
+  "phoneAuthConsent": {
+    "build6Gap": "The login screen had only a generic privacy link, with no Google phone transmission/storage or cross-service spam/abuse notice and no explicit acknowledgement before signInWithPhoneNumber.",
+    "sourceCorrection": "Login now explains Google Firebase, transfer/storage on Google's US servers and spam/abuse prevention across Google services; accessible checkbox starts unchecked. The privacy link remains. SMS is disabled and its handler does nothing without consent; editing the phone or resetting verification clears consent. Native SDK boundary independently requires literal true before number normalization and signInWithPhoneNumber.",
+    "persistence": "No acknowledgement is inferred from an earlier login or persisted as a permanent opt-in.",
+    "unitChecks": "335 tests passed across 34 files. Five added cases cover unchecked/no SDK call, valid explicit SDK request, screen notice/initial disabled state, checkbox toggle/send and phone-edit/reset/fresh-mount reset.",
+    "typecheck": "pass",
+    "qualification": "Host-widget component interaction tests are not native iOS rendering, physical-device authentication or legal-compliance certification. Build6 remains unchanged; new source requires build7."
+  },
+  "simulator": {
+    "isolatedIphoneUuid": "EA6039A3-D912-4746-9F24-65E3F4C8414B",
+    "isolatedIpadUuid": "F8F5867B-4499-450E-9FC1-A2C788AEF7F0",
+    "runtime": "iOS 26.5",
+    "attempt": "Fresh generic Release simulator build failed after the local volume filled (107 MiB free). Only this task's disposable /tmp/surisuri-native-audit-simulator-20261019 DerivedData (4.8GB) was removed; no archive, source, real account or preexisting simulator was removed.",
+    "nativeScreenshotsProduced": false,
+    "cleanup": "Both newly created empty audit simulators were shut down and deleted after the failed build to recover storage (2.2GB iPhone and 1.1GB iPad generated data). No app was ever installed in them; no real user/account data or preexisting simulator was touched. They can be recreated from the unchanged iOS 26.5 runtime.",
+    "permissionsGrantedOrBypassed": false,
+    "realAuthOrGpsE2E": false,
+    "webScreenshotCaveat": "artifacts/approved-logo-screenshots are documented web-booth captures, not native screenshots; they were not repurposed as native evidence."
+  },
+  "build7Preparation": {
+    "version": "1.0.0",
+    "build": "7",
+    "numbering": "Expo app.json, native Info.plist and both pbxproj configurations updated consistently.",
+    "cliAttempt": "xcodebuild archive reused existing iphoneos DerivedData, completed native compilation/link but failed embedded ExpoModulesJSI.framework signing with errSecInternalComponent. Log /tmp/surisuri-build7-archive-20261019.log. No keychain changes were made.",
+    "guiRetry": "Xcode Product > Archive succeeded with the existing Distribution signing configuration; Organizer visibly selected 1.0.0(7), Oct19 9:03PM, arm64.",
+    "physicalReadOnlyObservation": "Connected iPhone12 on iOS26.5.2 (23F84), Developer Mode disabled and DDI services unavailable. No device setting, permission, app installation, SMS request or GPS capture was performed by this workstream. Connection alone is not native E2E evidence."
+  },
+  "build7Archive": {
+    "path": "/Users/jaeman/Library/Developer/Xcode/Archives/2026-10-19/app 10-19-26, 9.03 PM.xcarchive",
+    "bundleId": "com.jaemani.surisurimasuri",
+    "version": "1.0.0",
+    "build": "7",
+    "mainJsbundleSha256": "7c2ad71aa7fe6979767e57ded56e233e520042ddb174880b7b108a884116a24b",
+    "actualBundleBytesVerified": ["https://surisuri-telemetry-gateway-857380792687.us-central1.run.app", "Google의 미국 서버로 전송·보관", "Google 서비스의 스팸·악용 방지", "전화번호 인증 안내를 읽고 동의해 주세요.", "전화번호 전송·보관 및 스팸·악용 방지 이용에 동의", "CAPTURE_CANCELLED", "precise_location_local_consent_v1"],
+    "deepStrictSignature": "pass",
+    "bothFrameworkStrictSignatures": "pass",
+    "appAttestEnvironment": "production",
+    "pushEnvironment": "production",
+    "getTaskAllow": false,
+    "team": "JAZ95S4DTM",
+    "motionPurposeMatchesExpoConfig": "pass",
+    "privacyManifests": "All15 lint and are byte-identical to the audited build6 manifests.",
+    "icon": "Actual Assets.car is byte-identical to verified build6. assetutil confirms phone/pad AppIcon 1024 renditions both retain digest6804AB2328E8FEC5BBF849020FD2E8EF2EE5D384954B381B4E8147E1EF6ED5BE; standalone60px PNG SHA2560daec196c01ed599c4a421d1d994a7994e4c1e573e33c2566548c2937fe69930. Primary mappings AppIcon on phone/iPad, no alternate. No icon pixels changed.",
+    "uploadStarted": true,
+    "uploaded": true,
+    "uploadedAtUtc": "2026-10-19T12:10:10Z",
+    "uploadMethod": "Xcode Organizer App Store Connect distribution using existing Apple login. No duplicate CLI upload was attempted.",
+    "actualUploadMetadata": "Actual archive Info.plist Distributions[0].uploadedBuildNumber=7, uploadEvent.state=success, title=Uploaded to Apple, date=2026-10-19T12:10:10Z. Organizer selected1.0.0(7) shows Uploaded Today9:10PM and Build Number7.",
+    "uploadWarning": "Xcode Upload completed with warnings: missing Hermes framework dSYM UUID BE274A23-47CC-3F5A-9E98-8474553DF5A8, identical to the previously observed build6 warning. Transport completed successfully.",
+    "postUploadIdentityCheck": "Exactly one valid existing Apple Distribution identity SHA1 EADF7021A53C1D0482B74B164B723CD15EC170A6 remains. No certificate creation/revocation or keychain ACL/unlock command was performed.",
+    "temporaryUiInterruption": "Immediately after archive completion all Xcode/Safari CUA surfaces returned cgWindowNotFound. Owner reported Mac unlock/readiness; existing Xcode UI access then recovered and normal upload completed. No hidden auth-token extraction or security workaround was used.",
+    "appleProcessingVerified": false,
+    "nativePhoneE2E": false,
+    "submittedForReview": false
+  },
+  "sources": [
+    "https://docs.expo.dev/versions/v57.0.0/",
+    "https://developer.apple.com/support/third-party-SDK-requirements/",
+    "https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api",
+    "https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitype",
+    "https://github.com/facebook/hermes/issues/1216",
+    "https://github.com/react-native-community/discussions-and-proposals/discussions/776",
+    "https://firebase.google.com/docs/auth/ios/phone-auth",
+    "https://firebase.google.com/support/privacy"
+  ],
+  "update": "../product-updates/UPD-20261019-10-phone-auth-consent.json"
+}

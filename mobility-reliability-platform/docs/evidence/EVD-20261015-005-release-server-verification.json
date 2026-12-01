@@ -1,0 +1,52 @@
+{
+  "date": "2026-10-15",
+  "scope": "Production API transport/deployment verification and local gateway release image; not native end-to-end validation or App Store submission.",
+  "production": {
+    "project": "soo-ri",
+    "region": "us-central1",
+    "newActiveEndpoints": ["manageAccountDeletion", "managePreciseLocationConsent", "registerAppInstallation", "startTelemetryTrip", "endTelemetryTrip"],
+    "latestBundleRedeployed": ["managePreciseLocationConsent", "getMobileProductSnapshot", "getConsoleOperationsSnapshot", "createRepairRequest", "transitionRepairRequest", "appendSubsidyTransaction"],
+    "latestBundleAllActive": true,
+    "latestBundleUpdateTimeRangeUtc": ["2026-10-15T06:45:34.989855193Z", "2026-10-15T06:47:10.083485952Z"],
+    "unauthenticatedProbe": "All ten HTTP endpoints returned 401 AUTH_REQUIRED with valid method/idempotency formatting and no credentials. No user records were created or modified by these probes.",
+    "transportIam": "Only the five newly created HTTP services received service-scoped allUsers roles/run.invoker, matching existing mobile API architecture. Firebase ID token, App Check, UID and tenant-role checks remain enforced by handlers. No project-wide role or scheduled-worker invocation was made public.",
+    "schedulerApi": "Enabled; observed Cloud Scheduler API details Status Enabled and Disable API button.",
+    "deletionWorker": "Not deployed; activation/inventory flags remain false. No real account or personal data erased."
+  },
+  "deploymentRegression": {
+    "firstFailure": "Direct gcloud deployment required an explicit Functions Framework dependency when pnpm artifacts were included.",
+    "subsequentFailure": "New deny-all gcloud ignore allowlist omitted the root '.' exception. Actual uploaded ZIP was empty (22 bytes), despite the file-list preview showing three files; remote build reported function.js does not exist.",
+    "redLoop": "Installed SDK CreateSourcesZipFile returned []; scripts/verify-firebase-archive.py exited 1 INVALID_FUNCTION_SOURCE_ARCHIVE.",
+    "fix": "Canonical runtime manifest/npm lock, explicit Functions Framework 5.0.5, generated allowlist with !., and actual ZIP regression check.",
+    "greenLoop": "The same SDK ZIP regression returned exactly index.cjs, package-lock.json, package.json; six original remote deployment commands then completed successfully and were independently checked ACTIVE.",
+    "runtimeAudit": "0 high, 0 critical; 8 moderate affected-package entries traced to the existing uuid bounds-check advisory GHSA-w5hq-g745-h8pq. No unsafe major downgrade applied; full dependency-path review remains a release gate."
+  },
+  "gateway": {
+    "goTests": "Full go test ./... passed using official golang:1.26.5-bookworm, including withdrawal-state snapshot and transactional receipt-admission guards.",
+    "image": "surisuri-telemetry-gateway:release-20261015",
+    "imageId": "sha256:840ba1780abcd27a7cdbd8e113358ef03a390e44e3f2a7e06f1f384e96f8f573",
+    "platform": "linux/amd64",
+    "user": "65532",
+    "build": "Cross-compiled from current source in an official read-only Go container, then packaged with Dockerfile.prebuilt. The regular full source Dockerfile failed due local Docker VM storage exhaustion, not failed Go assertions.",
+    "localSmoke": {"healthz": 200, "readyz": 200, "unauthenticatedBatchPost": 401},
+    "localCredentials": "Read-only runtime mount for local smoke only; no credential copied into build context or image. Temporary smoke container stopped and removed.",
+    "cleanup": "Removed only this task's disposable surisuri-go-build cache volume after checking no container used it; source, user images and other volumes preserved.",
+    "published": false,
+    "cloudRunDeployed": false,
+    "blocker": "Existing deploy identity lacks Artifact Registry uploadArtifacts. Repository-scoped Writer permission requires pending owner confirmation; no new broad role granted."
+  },
+  "mobileVerification": "330 unit tests, typecheck, consent 12-test isolated emulator suite and unsigned iOS source export passed. These are not signed native device tests.",
+  "store": {
+    "observed": "Safari App Store Connect tab is at login, prefilled owner account; no password or verification code entered by agent.",
+    "newArchiveUploaded": false,
+    "submitted": false
+  },
+  "remainingGates": [
+    "Registry permission, image push, least-privilege Cloud Run runtime deployment and actual gateway URL in native release configuration.",
+    "Two safe reviewer test-phone slots: all ten existing entries map to enabled accounts and active beneficiary memberships; none can be assumed disposable.",
+    "Account-erasure backup/export inventory, production retention/soft-delete reconciliation, controlled deletion E2E and only then worker activation.",
+    "Real iPhone signed-build auth/App Attest/GPS/background/termination/offline revoke/account-switch tests, native screenshots and final privacy declarations.",
+    "Apple login, new signed binary upload/validation and complete App Store submission; none implied by server API deployment."
+  ],
+  "related": ["EVD-20261015-002-explicit-gps-consent.json", "EVD-20261015-004-booth-retirement.json", "../product-updates/UPD-20261015-04-release-server-verification.json"]
+}

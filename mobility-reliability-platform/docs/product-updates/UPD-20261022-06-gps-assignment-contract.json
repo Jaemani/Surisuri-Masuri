@@ -1,0 +1,10 @@
+{
+  "id": "UPD-20261022-06",
+  "date": "2026-10-22",
+  "title": "Correct review account GPS assignment contract",
+  "applied": "Missing canonical assignment_type repaired on one exact isolated review fixture, without changing its existing ownership or permissions.",
+  "sourceOnly": "Fixture generators now include relationship type; trip-start guard prevents capture with malformed relationship type. Native upload-status/retry changes remain unshipped.",
+  "verification": "Actual Go gateway authorization against the live record fails before and passes after. End-to-end receipt still pending.",
+  "evidence": "../evidence/EVD-20261022-006-gps-assignment-contract.json",
+  "incident": "../incidents/INC-20261022-01-gps-ingest-unavailable.json"
+}

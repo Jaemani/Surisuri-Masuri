@@ -1,23 +1,16 @@
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import type { ComponentProps, ReactNode } from 'react';
+import { Pressable, StyleSheet, Text as NativeText, type TextProps, TextInput as NativeTextInput, type TextInputProps, View } from 'react-native';
 
 import type { UserTab } from '../types';
+import tokens from '../../../../../packages/design-tokens/tokens.json';
 
 export const colors = {
-  ink: '#20383D',
-  muted: '#66797B',
-  faint: '#8B9A9B',
-  canvas: '#F6F7F3',
-  surface: '#FFFFFF',
-  border: '#E4E9E5',
-  teal: '#087A69',
-  tealDark: '#075B52',
-  tealWash: '#E2F2ED',
-  orange: '#C9652D',
-  orangeWash: '#FFF0E5',
-  blue: '#4C78A8',
-  blueWash: '#EAF1F8',
-  yellowWash: '#FFF8D9',
+  ...tokens,
+  orange: tokens.warning,
+  orangeWash: tokens.warningSoft,
+  blue: tokens.primary,
+  blueWash: tokens.primarySoft,
 };
 
 type ButtonProps = {
@@ -25,12 +18,35 @@ type ButtonProps = {
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'quiet' | 'danger';
   disabled?: boolean;
-  icon?: string;
+  icon?: ProductIconName;
 };
+
+export type ProductIconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
+
+export function Text({ maxFontSizeMultiplier = 2, ...props }: TextProps) {
+  return <NativeText maxFontSizeMultiplier={maxFontSizeMultiplier} {...props} />;
+}
+
+export function TextInput({ maxFontSizeMultiplier = 2, ...props }: TextInputProps) {
+  return <NativeTextInput maxFontSizeMultiplier={maxFontSizeMultiplier} {...props} />;
+}
+
+export function ProductIcon({
+  color = colors.primaryPressed,
+  name,
+  size = 22,
+}: {
+  color?: string;
+  name: ProductIconName;
+  size?: number;
+}) {
+  return <MaterialCommunityIcons accessible={false} color={color} name={name} size={size} />;
+}
 
 export function ProductButton({ label, onPress, variant = 'primary', disabled = false, icon }: ButtonProps) {
   return (
     <Pressable
+      accessibilityLabel={label}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
@@ -42,10 +58,11 @@ export function ProductButton({ label, onPress, variant = 'primary', disabled = 
         variant === 'danger' && styles.buttonDanger,
         disabled && styles.buttonDisabled,
         pressed && !disabled && styles.buttonPressed,
+        pressed && !disabled && variant === 'primary' && styles.buttonPrimaryPressed,
       ]}
     >
-      {icon ? <Text style={styles.buttonIcon}>{icon}</Text> : null}
-      <Text style={[styles.buttonText, variant !== 'primary' && styles.buttonTextDark]}>{label}</Text>
+      {icon ? <MaterialCommunityIcons accessible={false} color={variant === 'secondary' || variant === 'quiet' ? colors.primaryPressed : colors.onPrimary} name={icon} size={20} style={styles.buttonIcon} /> : null}
+      <Text style={[styles.buttonText, (variant === 'secondary' || variant === 'quiet') && styles.buttonTextDark]}>{label}</Text>
     </Pressable>
   );
 }
@@ -76,16 +93,17 @@ export function SectionHeading({ title, action, onAction }: { title: string; act
   );
 }
 
-export function StatusPill({ label, tone = 'teal' }: { label: string; tone?: 'teal' | 'orange' | 'blue' | 'neutral' }) {
+export function StatusPill({ label, tone = 'primary' }: { label: string; tone?: 'primary' | 'success' | 'orange' | 'blue' | 'neutral' }) {
   return <View style={[styles.statusPill, styles[`statusPill${tone}`]]}><Text style={[styles.statusPillText, styles[`statusPillText${tone}`]]}>{label}</Text></View>;
 }
 
-const navItems: Array<{ tab: UserTab; label: string; icon: string }> = [
-  { tab: 'home', label: '홈', icon: '⌂' },
-  { tab: 'repairs', label: '수리', icon: '＋' },
-  { tab: 'device', label: '내 기기', icon: '▣' },
-  { tab: 'support', label: '복지지원', icon: '♡' },
-  { tab: 'settings', label: '설정·알림', icon: '⋯' },
+const navItems: Array<{ tab: UserTab; label: string; icon: ProductIconName }> = [
+  { tab: 'home', label: '홈', icon: 'home-outline' },
+  { tab: 'repairs', label: '수리', icon: 'wrench-outline' },
+  { tab: 'maintenance', label: '점검·관리', icon: 'shield-check-outline' },
+  { tab: 'device', label: '내 기기', icon: 'wheelchair-accessibility' },
+  { tab: 'support', label: '복지지원', icon: 'heart-outline' },
+  { tab: 'settings', label: '설정·알림', icon: 'cog-outline' },
 ];
 
 export function BottomNavigation({ activeTab, onChange }: { activeTab: UserTab; onChange: (tab: UserTab) => void }) {
@@ -102,8 +120,8 @@ export function BottomNavigation({ activeTab, onChange }: { activeTab: UserTab; 
             onPress={() => onChange(item.tab)}
             style={({ pressed }) => [styles.navItem, active && styles.navItemActive, pressed && styles.navPressed]}
           >
-            <Text style={[styles.navIcon, active && styles.navIconActive]}>{item.icon}</Text>
-            <Text style={[styles.navLabel, active && styles.navLabelActive]}>{item.label}</Text>
+            <MaterialCommunityIcons accessible={false} color={active ? colors.primaryPressed : colors.faint} name={item.icon} size={22} />
+            <Text adjustsFontSizeToFit maxFontSizeMultiplier={1.35} minimumFontScale={0.8} numberOfLines={1} style={[styles.navLabel, active && styles.navLabelActive]}>{item.label}</Text>
           </Pressable>
         );
       })}
@@ -113,37 +131,38 @@ export function BottomNavigation({ activeTab, onChange }: { activeTab: UserTab; 
 
 export const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: 22, borderWidth: 1, padding: 20 },
-  button: { alignItems: 'center', backgroundColor: colors.teal, borderRadius: 15, flexDirection: 'row', justifyContent: 'center', minHeight: 54, paddingHorizontal: 18 },
-  buttonSecondary: { backgroundColor: colors.tealWash },
+  button: { alignItems: 'center', backgroundColor: colors.primary, borderRadius: 15, flexDirection: 'row', justifyContent: 'center', minHeight: 54, paddingHorizontal: 18, paddingVertical: 14 },
+  buttonSecondary: { backgroundColor: colors.primarySoft },
   buttonQuiet: { backgroundColor: colors.canvas },
-  buttonDanger: { backgroundColor: '#A54E3E' },
+  buttonDanger: { backgroundColor: colors.danger },
   buttonDisabled: { opacity: 0.45 },
   buttonPressed: { opacity: 0.78, transform: [{ scale: 0.99 }] },
-  buttonIcon: { color: '#FFFFFF', fontSize: 20, marginRight: 8 },
-  buttonText: { color: '#FFFFFF', fontSize: 17, fontWeight: '800' },
-  buttonTextDark: { color: colors.tealDark },
-  demoBadge: { alignItems: 'center', alignSelf: 'flex-start', backgroundColor: colors.yellowWash, borderRadius: 99, flexDirection: 'row', paddingHorizontal: 10, paddingVertical: 6 },
-  demoDot: { backgroundColor: '#D49A25', borderRadius: 4, height: 8, marginRight: 6, width: 8 },
-  demoBadgeText: { color: '#87641B', fontSize: 12, fontWeight: '800' },
+  buttonPrimaryPressed: { backgroundColor: colors.primaryPressed },
+  buttonIcon: { marginRight: 8 },
+  buttonText: { color: colors.onPrimary, flex: 1, fontSize: 17, fontWeight: '800', textAlign: 'center' },
+  buttonTextDark: { color: colors.primaryPressed },
+  demoBadge: { alignItems: 'center', alignSelf: 'flex-start', backgroundColor: colors.warningSoft, borderRadius: 99, flexDirection: 'row', paddingHorizontal: 10, paddingVertical: 6 },
+  demoDot: { backgroundColor: colors.warning, borderRadius: 4, height: 8, marginRight: 6, width: 8 },
+  demoBadgeText: { color: colors.warning, fontSize: 12, fontWeight: '800' },
   sectionHeading: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 },
   sectionTitle: { color: colors.ink, fontSize: 20, fontWeight: '800' },
-  sectionAction: { color: colors.teal, fontSize: 14, fontWeight: '800' },
+  sectionAction: { color: colors.primary, fontSize: 14, fontWeight: '800' },
   statusPill: { alignSelf: 'flex-start', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 6 },
-  statusPillteal: { backgroundColor: colors.tealWash },
+  statusPillprimary: { backgroundColor: colors.primarySoft },
+  statusPillsuccess: { backgroundColor: colors.successSoft },
   statusPillorange: { backgroundColor: colors.orangeWash },
   statusPillblue: { backgroundColor: colors.blueWash },
-  statusPillneutral: { backgroundColor: '#EEF1EF' },
+  statusPillneutral: { backgroundColor: colors.subtle },
   statusPillText: { fontSize: 13, fontWeight: '800' },
-  statusPillTextteal: { color: colors.tealDark },
-  statusPillTextorange: { color: '#9A4D22' },
-  statusPillTextblue: { color: '#3E6590' },
+  statusPillTextprimary: { color: colors.primaryPressed },
+  statusPillTextsuccess: { color: colors.success },
+  statusPillTextorange: { color: colors.warning },
+  statusPillTextblue: { color: colors.primary },
   statusPillTextneutral: { color: colors.muted },
   bottomNav: { backgroundColor: colors.surface, borderColor: colors.border, borderTopWidth: 1, flexDirection: 'row', paddingBottom: 7, paddingHorizontal: 6, paddingTop: 8 },
   navItem: { alignItems: 'center', borderRadius: 14, flex: 1, justifyContent: 'center', minHeight: 56 },
-  navItemActive: { backgroundColor: colors.tealWash },
+  navItemActive: { backgroundColor: colors.primarySoft },
   navPressed: { opacity: 0.7 },
-  navIcon: { color: colors.faint, fontSize: 22, fontWeight: '600', lineHeight: 25 },
-  navIconActive: { color: colors.tealDark },
   navLabel: { color: colors.faint, fontSize: 11, fontWeight: '700', marginTop: 2 },
-  navLabelActive: { color: colors.tealDark },
+  navLabelActive: { color: colors.primaryPressed },
 });

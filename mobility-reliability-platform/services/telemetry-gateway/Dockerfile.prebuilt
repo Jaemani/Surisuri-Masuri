@@ -1,0 +1,6 @@
+# Low-disk release packaging: supply only the already-tested linux/amd64 binary
+# as the build context. The regular Dockerfile remains the source-build path.
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --chown=nonroot:nonroot telemetry-gateway /telemetry-gateway
+EXPOSE 8080
+ENTRYPOINT ["/telemetry-gateway"]

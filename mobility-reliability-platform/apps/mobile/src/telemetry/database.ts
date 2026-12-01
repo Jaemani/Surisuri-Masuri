@@ -20,6 +20,31 @@ import {
 } from './uploadDispositionCoordinator';
 
 const DATABASE_NAME = 'mobility-telemetry-v1.sqlite';
+let selectedDatabaseName = DATABASE_NAME;
+let databaseSelectionQueue: Promise<void> = Promise.resolve();
+export function selectTelemetryAccount(uid: string | null): Promise<void> {
+  const selection = databaseSelectionQueue.catch(() => undefined).then(async () => {
+    const next = uid ? `mobility-telemetry-${await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, uid)}.sqlite` : DATABASE_NAME;
+    if (next === selectedDatabaseName) return;
+    const old = databasePromise;
+    if (old) await (await old).closeAsync();
+    databasePromise = undefined;
+    selectedDatabaseName = next;
+  });
+  databaseSelectionQueue = selection;
+  return selection;
+}
+/** Explicit privacy erasure bypasses append-only retention by destroying the
+ * one validated app-owned database, never a directory or arbitrary path. */
+export async function eraseLocalTelemetryForWithdrawal(): Promise<void> {
+  const existing = databasePromise;
+  if (existing) {
+    const database = await existing;
+    await database.closeAsync();
+  }
+  databasePromise = undefined;
+  await SQLite.deleteDatabaseAsync(selectedDatabaseName);
+}
 const BACKGROUND_TASK_FAILURE_METADATA_KEY = 'background_task_failure_v1';
 
 export type BackgroundTaskFailureCode =
@@ -38,6 +63,8 @@ export type TripSessionSummary = {
   acceptedSampleCount: number;
   rejectedSampleCount: number;
   uploadEligibility: 'development_local_only' | 'server_bound';
+  serverTripId?: string | null;
+  consentRevisionId?: string | null;
   lastSampleAt: string | null;
 };
 
@@ -51,7 +78,21 @@ type SessionRow = {
   accepted_sample_count: number;
   rejected_sample_count: number;
   upload_eligibility: 'development_local_only' | 'server_bound';
+  server_trip_id: string | null;
+  consent_revision_id: string | null;
   last_sample_at: string | null;
+};
+
+export type PreparedTripSessionIdentity = {
+  clientSessionId: string;
+  installationId: string;
+};
+
+export type ServerTripBinding = PreparedTripSessionIdentity & {
+  tenantId: string;
+  deviceId: string;
+  tripId: string;
+  consentRevisionId: string;
 };
 
 let databasePromise: Promise<SQLite.SQLiteDatabase> | undefined;
@@ -67,13 +108,15 @@ function toSummary(row: SessionRow): TripSessionSummary {
     acceptedSampleCount: row.accepted_sample_count,
     rejectedSampleCount: row.rejected_sample_count,
     uploadEligibility: row.upload_eligibility,
+    serverTripId: row.server_trip_id,
+    consentRevisionId: row.consent_revision_id,
     lastSampleAt: row.last_sample_at,
   };
 }
 
 export async function getTelemetryDatabase(): Promise<SQLite.SQLiteDatabase> {
   if (!databasePromise) {
-    const pendingDatabase = SQLite.openDatabaseAsync(DATABASE_NAME).then(async (database) => {
+    const pendingDatabase = SQLite.openDatabaseAsync(selectedDatabaseName).then(async (database) => {
       try {
         await migrateTelemetryDatabaseCore(database);
         return database;
@@ -150,11 +193,8 @@ async function insertOutboxEvent(
   );
 }
 
-export async function startTripSession(): Promise<TripSessionSummary> {
+export async function prepareTripSessionIdentity(): Promise<PreparedTripSessionIdentity> {
   const database = await getTelemetryDatabase();
-  const sessionId = Crypto.randomUUID();
-  const eventId = Crypto.randomUUID();
-  const now = new Date().toISOString();
   let installation = await database.getFirstAsync<{ value: string }>(
     `SELECT value FROM app_metadata WHERE key = 'installation_id'`,
   );
@@ -171,19 +211,49 @@ export async function startTripSession(): Promise<TripSessionSummary> {
   if (!installation) {
     throw new Error('INSTALLATION_ID_UNAVAILABLE');
   }
+  return { clientSessionId: Crypto.randomUUID(), installationId: installation.value };
+}
+
+export async function startTripSession(
+  serverBinding?: ServerTripBinding,
+): Promise<TripSessionSummary> {
+  const database = await getTelemetryDatabase();
+  const identity = serverBinding ?? (await prepareTripSessionIdentity());
+  const sessionId = identity.clientSessionId;
+  const eventId = Crypto.randomUUID();
+  const now = new Date().toISOString();
 
   await database.withExclusiveTransactionAsync(async (transaction) => {
-    await transaction.runAsync(
-      `INSERT INTO trip_session_projection (
-        session_id, installation_id, upload_eligibility, started_at, state,
-        next_event_sequence, next_sample_sequence,
-        accepted_sample_count, rejected_sample_count, updated_at
-      ) VALUES (?, ?, 'development_local_only', ?, 'recording', 1, 0, 0, 0, ?)`,
-      sessionId,
-      installation.value,
-      now,
-      now,
-    );
+    if (serverBinding) {
+      await transaction.runAsync(
+        `INSERT INTO trip_session_projection (
+          session_id, installation_id, tenant_id, mobility_device_id,
+          server_trip_id, consent_revision_id, upload_eligibility,
+          started_at, state, next_event_sequence, next_sample_sequence,
+          accepted_sample_count, rejected_sample_count, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, 'server_bound', ?, 'recording', 1, 0, 0, 0, ?)`,
+        sessionId,
+        identity.installationId,
+        serverBinding.tenantId,
+        serverBinding.deviceId,
+        serverBinding.tripId,
+        serverBinding.consentRevisionId,
+        now,
+        now,
+      );
+    } else {
+      await transaction.runAsync(
+        `INSERT INTO trip_session_projection (
+          session_id, installation_id, upload_eligibility, started_at, state,
+          next_event_sequence, next_sample_sequence,
+          accepted_sample_count, rejected_sample_count, updated_at
+        ) VALUES (?, ?, 'development_local_only', ?, 'recording', 1, 0, 0, 0, ?)`,
+        sessionId,
+        identity.installationId,
+        now,
+        now,
+      );
+    }
     await insertOutboxEvent(transaction, {
       eventId,
       sessionId,
@@ -204,7 +274,9 @@ export async function startTripSession(): Promise<TripSessionSummary> {
     nextSampleSequence: 0,
     acceptedSampleCount: 0,
     rejectedSampleCount: 0,
-    uploadEligibility: 'development_local_only',
+    uploadEligibility: serverBinding ? 'server_bound' : 'development_local_only',
+    serverTripId: serverBinding?.tripId ?? null,
+    consentRevisionId: serverBinding?.consentRevisionId ?? null,
     lastSampleAt: null,
   };
 }
@@ -446,7 +518,7 @@ export async function getPendingUploadCount(): Promise<number> {
 
 export async function materializeNextUploadBatch(): Promise<UploadBatchMaterializationResult> {
   await getTelemetryDatabase();
-  const connection = await SQLite.openDatabaseAsync(DATABASE_NAME, {
+  const connection = await SQLite.openDatabaseAsync(selectedDatabaseName, {
     useNewConnection: true,
   });
   try {
@@ -503,7 +575,7 @@ type ManagedUploadPersistenceConnection = ManagedUploadDispositionConnection &
   ManagedUploadLeaseConnection;
 
 async function openUploadPersistenceConnection(): Promise<ManagedUploadPersistenceConnection> {
-  const connection = await SQLite.openDatabaseAsync(DATABASE_NAME, {
+  const connection = await SQLite.openDatabaseAsync(selectedDatabaseName, {
     useNewConnection: true,
   });
   return {

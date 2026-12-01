@@ -80,6 +80,8 @@
   /projectionCheckpoints/{projectorName}       # server-only
   /deadLetters/{deadLetterId}                  # server-only
   /externalIdentifiers/{crosswalkId}           # legacy crosswalk, server-only
+  /importRuns/{importRunId}                     # 이관 manifest·reconciliation, server-only
+  /importRecords/{importRecordId}               # record disposition·quarantine reason, server-only
   /dataAccessGrants/{grantId}                   # cross-org sharing, server-only
 
 /authzIndex/{firebaseUid}/tenants/{tenantId}    # bootstrap membership index, server-only
@@ -149,7 +151,7 @@ active 상태에 `revoked_at`이 있거나 path/field tenant, installation ID, U
 - 초기 operational direct read role은 `case_worker`, `tenant_admin`으로 제한한다. guardian·repairer·auditor의 타인·기관 간·감사 목적 조회는 relationship·grant·purpose를 검사하는 backend DTO를 사용한다.
 - devices·repairs·inspections·prediction·evidence·report처럼 문서 자체에서 본인 person 관계를 안전하게 증명할 수 없는 데이터는 operational staff만 직접 읽고 beneficiary는 backend DTO를 사용한다. 상세 matrix는 [ADR-0014](../decisions/ADR-0014-firestore-client-read-boundary.md)를 따른다.
 - membership, role, tenant, server timestamp, projection version, model score, object path/hash, delivery provider ID는 **server-only field**다.
-- `privatePeople`, `appInstallations`, `ingestReceipts`와 하위 `purgeLinks`, `ingestCleanupTargets`, `ingestIntegrityFindings`, `ingestIdempotency`, `ingestClientBatches`, `recoveryWorkerState`, `consentStates`, `domainEvents`, `projectionCheckpoints`, `deadLetters`, `externalIdentifiers`, `dataAccessGrants`, `authzIndex`의 client write는 항상 거절한다. Ingest receipt/link, cleanup target와 integrity finding은 client direct read/list도 거절한다. 이는 integrity finding server writer나 production IAM exclusion이 구현됐다는 뜻이 아니다.
+- `privatePeople`, 수리기관의 `privateProfile`, `appInstallations`, `ingestReceipts`와 하위 `purgeLinks`, `ingestCleanupTargets`, `ingestIntegrityFindings`, `ingestIdempotency`, `ingestClientBatches`, `recoveryWorkerState`, `consentStates`, `domainEvents`, `projectionCheckpoints`, `deadLetters`, `externalIdentifiers`, `importRuns`, `importRecords`, `dataAccessGrants`, `authzIndex`의 client write는 항상 거절한다. 이관·ingest 제어 문서는 client direct read/list도 거절한다. 이는 production IAM exclusion이 구현됐다는 뜻이 아니다.
 - `privatePeople`의 client direct read도 거절한다. 본인 정보는 purpose 검사를 수행하는 callable/Cloud Run API가 필요한 필드만 반환한다.
 - client가 직접 생성 가능한 draft가 있다면 `request.resource.data.diff(resource.data).affectedKeys()`로 허용 field whitelist를 적용한다.
 - 수리 완료, 점검 판정, 동의 revision 확정, alert 상태 전환은 backend command를 통해서만 수행한다.

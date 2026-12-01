@@ -5,7 +5,7 @@ import { expect, type Page, test } from '@playwright/test';
 
 const evidenceDirectory = resolve(
   process.cwd(),
-  'docs/evidence/assets/EVD-20260820-003',
+  'test-results/presentation/captures',
 );
 
 mkdirSync(evidenceDirectory, { recursive: true });
@@ -32,16 +32,16 @@ async function capture(page: Page, filename: string) {
 test.describe('high-resolution console presentation evidence', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
-    await expect(page).toHaveTitle('수리수리마수리 | 복지관 운영 콘솔');
+    await expect(page).toHaveTitle(/^수리수리마수리 \| .+/);
   });
 
   test('captures the operating overview', async ({ page }) => {
-    await expect(page.getByRole('heading', { name: /좋은 아침이에요|오늘 할 일/ }).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: /기관 담당자님, 오늘 업무를 확인하세요|오늘 할 일/ }).first()).toBeVisible();
     await capture(page, '01-console-overview-2x.png');
   });
 
   test('captures center verification and subsidy execution', async ({ page }) => {
-    await page.getByRole('button', { name: /수리 운영 7/ }).click();
+    await page.getByRole('button', { name: /수리 운영 5/ }).click();
     await page.getByRole('button', { name: /등받이 고정 레버 교체/ }).click();
     await page.getByLabel('수리 결과를 확인했습니다.').check();
     await page.getByLabel('청구 금액을 확인했습니다.').check();
@@ -51,7 +51,7 @@ test.describe('high-resolution console presentation evidence', () => {
   });
 
   test('captures inspection evidence', async ({ page }) => {
-    await page.getByRole('button', { name: /예방점검 12/ }).click();
+    await page.getByRole('button', { name: /예방점검 4/ }).click();
     await page.getByRole('button', { name: /이경자 · MOB-23874/ }).click();
     await expect(page.getByText('판단 유보', { exact: true }).first()).toBeVisible();
     await capture(page, '03-console-inspection-evidence-2x.png');

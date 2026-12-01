@@ -3,9 +3,9 @@
 ## 1. 운영 방식
 
 - 검토 주기: 매월 15일·말일 정기리포트 전
-- 기준일: 2026-07-22
+- 기준일: 2026-08-15
 - 기록 책임: project owner; 자동 초안은 사람 검토 전 상태를 변경하지 않음
-- 다음 정기 검토: 2026-07-31 fixed report 준비 시
+- 다음 정기 검토: 2026-08-31 fixed report 준비 시
 - 상태: `watch`, `active`, `mitigated`, `accepted`, `closed`
 - 영향: `critical`, `high`, `medium`, `low`
 - 가능성: `high`, `medium`, `low`
@@ -46,6 +46,7 @@
 | RSK-25 | 공개 발표에서 개인정보·기관정보 노출 | critical/medium | screenshot/영상/지도 scan 검출 | synthetic demo, masking, artifact review, access controls | 공개 artifact privacy review 실패 | watch |
 | RSK-26 | 복지관과 수리소 간 권한을 tenant membership으로 잘못 단순화 | critical/medium | 수리사를 타 기관 member로 중복 등록하거나 QR만으로 상세 이력 접근 | server-only dataAccessGrant, purpose·대상·만료·철회·audit, backend command only | active grant 없는 cross-org 조회·write 성공 | active |
 | RSK-27 | active membership만으로 tenant 내 타인의 민감 domain projection을 client가 직접 조회 | critical/high | beneficiary가 다른 사람의 trip·동의·배정·alert read 성공 | tenant active, owner/role·tenant/person filter matrix와 Emulator 24-case 적용; 복잡한 목적은 backend DTO | staging Rules 배포·실앱 query 검증 전 | active |
+| RSK-31 | 개발용 앱 구성과 스토어 정책·서명·개인정보 요건을 분리하지 못한 채 제출 | critical/high | `.dev` 이름·ID, dev launcher·불필요 권한, privacy/deletion URL·store metadata·signing·background location 심사 증거 없음 | owner-approved production identity와 release config 분리, archive/AAB 권한 검사, privacy·retention·deletion 흐름, store form·review 자료, 실제 기기 smoke | [출시 정책 준비도](./RELEASE_POLICY_READINESS_2026-08-15.md)의 사람·계정·정책·실기기 gate 중 하나라도 미완료면 public submission 금지 | active |
 
 ## 3. 즉시 관리할 상위 위험
 
@@ -55,7 +56,7 @@ RSK-05~10은 production ingest 이전 차단 위험이다. verifier helper나 in
 
 ### B. 실기기 수집
 
-RSK-03·04·13은 WSL 정적 빌드로 닫을 수 없다. Android와 iPhone에서 권한·background·강제종료·offline을 각각 실행하고, 기기·OS·build를 기록한다.
+RSK-03·04·13은 WSL 정적 빌드나 iOS Simulator native build로 닫을 수 없다. Android와 실제 iPhone에서 권한·background·강제종료·offline을 각각 실행하고, 기기·OS·build를 기록한다.
 
 ### C. 데이터·모델 과장
 
@@ -65,7 +66,43 @@ RSK-14~19는 실제 export와 field data를 받기 전에 숫자로 닫지 않�
 
 RSK-24·25는 기술적으로 좋은 결과가 있어도 공식 제출과 발표에서 발생할 수 있다. fixed report와 실제 증거, 회의 증빙, 공개 가능 artifact를 별도 검토한다.
 
-## 4. 위험 갱신 형식
+### E. 스토어 출시
+
+RSK-31은 Xcode·Simulator가 성공해도 닫히지 않는다. production App ID·signing 권한, privacy policy와 앱 내 링크, 계정·데이터 삭제, final archive/AAB 권한, store metadata·privacy labels/Data safety, background location 목적·고지·심사 자료를 각각 사람 소유자와 실제 기기 증거로 닫는다.
+
+## 4. 2026-08-15 정기 검토 기록
+
+```text
+RSK-03
+2026-08-15
+active → active
+Mac iOS Simulator native build·제품 흐름은 통과했지만 실제 iPhone의 background·권한·강제종료 증거는 없음
+Simulator 결과를 실기기 lifecycle 완료로 확대하지 않음
+실제 iPhone L3 smoke / TestFlight 전
+EVD-20260815-001
+```
+
+```text
+RSK-21
+2026-08-15
+watch → watch
+iOS 최대 접근성 글자 크기에서 홈·하단 탭 파손을 수정하고 200% 확대 화면을 재촬영함
+VoiceOver·실제 기기·사용자 과업 검증 전에는 접근성 위험을 완화 상태로 바꾸지 않음
+실제 iPhone VoiceOver와 이용자·보호자 과업 검사 / pilot 전
+EVD-20260815-001, HR-20260815-01
+```
+
+```text
+RSK-31
+2026-08-15
+new → active
+개발용 ID·dev launcher, signing·privacy·deletion·store metadata·background location 심사 증거 부재를 정책 원문과 source config로 확인함
+현재 bundle의 public submission 금지; owner-approved release config와 사람·실기기 gate를 선행
+RELEASE_POLICY_READINESS_2026-08-15 / TestFlight·Play internal track 전
+관련 EVD 없음 — 정책 research와 source inspection이며 store console 증거는 사람 확인 필요
+```
+
+## 5. 위험 갱신 형식
 
 정기 검토 시 변경된 위험만 다음 형식으로 기록한다.
 
@@ -81,7 +118,7 @@ related ADR/EVD/INC
 
 가능성이나 영향이 낮아졌다면 테스트·배포·사람 확인 근거를 연결한다. 단순히 시간이 지났다는 이유로 `mitigated`로 바꾸지 않는다.
 
-## 5. escalation
+## 6. escalation
 
 - `critical` 위험이 현실화하거나 다른 tenant·위치·동의 경계가 깨지면 관련 write/배포를 중단하고 Incident를 연다.
 - `high` 위험의 차단 조건이 해소되지 않으면 다음 프로토타입은 진행할 수 있어도 staging/pilot 승격은 보류한다.

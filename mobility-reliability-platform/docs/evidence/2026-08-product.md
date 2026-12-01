@@ -1,5 +1,50 @@
 # 2026년 8월 제품 증거
 
+## EVD-20260826-002 — 기관 console UI와 이용자 업무 상세 Playwright 감사
+
+- 생성: 2026-08-26 KST / Codex 자동 기록
+- 환경·데이터·상태: local Mac / 실제 `soo-ri` canonical projection / 구현·재검증 완료
+- 감사 범위: 오늘 할 일, 이용자, 기기, 수리, 예방점검, 이동 데이터, 지원금, 파트너, 보고서
+- 사전 관찰: 수리 135건·기기 106대·파트너 40곳 전체 렌더링, 모바일 이용자 표 730px 고정 폭, 이용자 상세 부재, 내부 UUID·점검 코드 노출, 실제 보고서와 합성 분석 검증 혼합
+- 변경 결과: 이용자 12명 목록과 업무 상세 drawer, 이용자 썸네일·기본 기기 열 제거, 가나다·최근 수리·등록 정렬, 단계별 수리 4건, 기기·파트너·이동 요약 12건, 수리·점검 내부 스크롤, 모바일 카드형 이용자 목록, 한글 점검 항목, UUID 공개 표시 제거, 보고서·합성 검증 분리, 지원금 0건 설명
+- Playwright: Chromium 1440×1000과 390×844, console error 0; 모든 확인 viewport `scrollWidth === clientWidth`; 이용자 상세 open·Escape close; 예방점검·이동 화면 390px overflow 0
+- 자동 검증: console TypeScript, Vitest 27/27, Vite production build
+- 개인정보: 캡처 locator에서 이용자·연락처·수리 연결·점검 상세·보고서 제목을 마스킹했다. 캡처는 Git 밖의 임시 폴더에만 저장했다.
+- 경계: 현재 배정 기기 기준 수리·점검 집계는 당시 이용자 귀속 증거가 아니다. 캡처는 screen reader, 실제 WCAG 대비, 실제 기관 담당자 사용성, production 브라우저 전체 조합을 증명하지 않는다.
+- 사용처: [UPD-20260826-02](../product-updates/UPD-20260826-02-institution-console-ui-audit.md)
+
+## EVD-20260826-001 — 성동구 Firebase 표준 구조 이관과 console 연결
+
+- 생성: 2026-08-26 KST / Codex 자동 기록
+- 환경·데이터·상태: local Mac / 실제 `soo-ri` Firestore 기존 데이터 / 적용·재검증 완료
+- source hash: `5ea1fa746a218cedf01c1916a5e74d44a30c0e283369b9b61ef168e7f1c8bd52`
+- output manifest hash: `445166889f9ea7fc5724aab918399471ab55aedfc55df05794da553bb3d132de`
+- tenant/import run: `01a03b5d-d400-76ea-a478-7c676b7ca817` / `01a03b5d-d400-795f-a478-2391e4d68d09`
+- 적용: create-only 계획 1,585문서, 적용 후 동일 hash 1,585, missing 0, conflict 0; 같은 명령 재실행에서도 missing 0, unchanged 1,585, conflict 0
+- reconciliation: people 32, active beneficiary memberships 31, devices 106, assignments 32, legacy repairs 135/items 164, inspections 18/observations 288, repair stations 40
+- live 참조 검증: assignment 32/32가 존재하는 person·device를 참조하고 active device 중복 0; repair 135/135가 존재하는 device·station을 참조; inspection 18/18이 존재하는 device를 참조
+- 보류: Auth 미확인 1, orphan device-user ref 2, invalid repair date 1, orphan selfCheck 1, orphan guardian 1, unverified generated report/task 12
+- 금지 확인: guardian relationship 0, GPS trip/raw location 0, subsidy ledger transaction 0, repairer membership fabrication 0
+- local console: canonical source true, users 32, devices 106, repairs 135, inspections 18, partners 40, reports 1; headless Chromium console error 0
+- 자동 검증: importer Node 12/12, console Vitest 27/27, console TypeScript·production build, 문서 link 273·integrity 259, Playwright console 8/8, `git diff --check`
+- 미통과: Firestore Rules Emulator는 설치된 Java runtime이 없어 firebase-tools의 JDK 21 요구조건에서 실행 전 중단됐다. production Rules 배포 증거가 아니다.
+- 개인정보 경계: 이름·전화번호는 server-only privatePeople, 이관 CLI 출력은 count/hash만 포함, service-account JSON은 ignore 및 mode 600 유지
+- 사용처: [UPD-20260826-01](../product-updates/UPD-20260826-01-canonical-firebase-data.md), [이관 결과](../data/CANONICAL_FIREBASE_MIGRATION_2026-08-26.md)
+
+## EVD-20260825-001 — 수리수리마수리 기관 제공형 브랜딩
+
+- 생성: 2026-08-25 KST / local working tree
+- 환경·데이터: macOS local / deterministic synthetic presentation data
+- 확인 항목: 콘솔·모바일 상품명 `수리수리마수리`, 신규 SVG 로고와 모바일 PNG 아이콘, `성동구` 기본 기관명, 환경별 기관명·담당자명 설정, 개인정보 접근 정책 안내
+- 합성 그래프: 이용자 5명, 배정 기기 5대, 수리 요청 5건, 점검 기록 4건, 수리기관 3곳. 보호자는 이용자의 선택 연락정보이며 독립 관리대상이 아니다. 기기·수리·점검은 이용자와 기기 ID를 공유하고, 배정 수리자는 수리기관 소속관계 검증을 통과해야 한다.
+- GPS 분석 화면: 수집 연결 현황, 이동량·시간, 요일·시간대 분포, 이용자별 수집 품질, 원본 경로 접근 정책의 UI 경계를 구현했다. production GPS 저장·분석 API 연결은 별도 배포 gate다.
+- 검증: console typecheck, 27/27 tests, Vite production build, Playwright console 8/8 flows; mobile typecheck, Expo public config; 문서 링크·무결성 검사
+- 시각 증거: [기관 콘솔 대시보드](./design-audit/2026-08-25-institution-console/01-dashboard.png), SHA-256 `0be1f476464b7eace76efeb6729537d3cedcd5275f582c9bbbd66b6ae8674e4c`
+- 모바일 아이콘 SHA-256: `2953241cc745c59a2f6d2b83d79563869b39546583d859f0ceb9e02a261ba1e0`
+- 데이터 확인: 작업공간에 실제 사용자·기기·수리 원본 export가 없고 기록된 GitHub archive도 현재 인증으로 조회되지 않았다. 합성 데이터를 운영 데이터로 바꾸지 않았다.
+- 한계: production Firebase/Auth/App Check, 기관 tenant, 실제 사용자 데이터 이관, 기관 배포·현장 사용을 증명하지 않는다.
+- 사용처: [UPD-20260825-01](../product-updates/UPD-20260825-01-institution-branding.md)
+
 ## EVD-20260813-025 — 센터 검증·지원금 집행 authority loop
 
 - 생성: 2026-08-13 / Codex 작업 실행
@@ -379,3 +424,25 @@
 - 경계: LLM 호출, 실제 자유문, 사람 검토 초안, Firebase 저장과 production report를 증명하지 않는다.
 
 관련: [ADR-0066](../decisions/ADR-0066-unsupported-claim-disposition.md), [UPD-20260813-36](../product-updates/UPD-20260813-36-unsupported-claim-omission.md). 별도 HR은 아직 없으며 [R12](../reports/fixed/2026-10-31.md)의 선행 snapshot에서 사용한다.
+
+# EVD-20260815-001 — Mac·iOS Simulator native smoke와 모바일 제품 완성도 보강
+
+- 생성: 2026-08-15 18:06 KST / Codex 자동 초안
+- 환경·데이터·상태: `local` Mac / `test`·deterministic `synthetic` demo / `generated` — 사람 검토 전
+- 기준 source: `origin/main` `0a68452`와 [UPD-20260815-01](../product-updates/UPD-20260815-01-ios-simulator-product-polish.md)이 설명하는 local working tree; 아직 production 배포·commit 증거가 아님
+- 도구: macOS, Node 22.23.0, pnpm 11.8.0, Expo SDK 57.0.7, Xcode 26.6, CocoaPods 1.17.0, iPhone 17 Pro Simulator / iOS 26.5
+- native 경로: `pnpm --filter @mobility-reliability/mobile exec expo run:ios --device BDB1F12E-C7D9-4A2C-8031-04F3B3F26A9F`; Expo prebuild, CocoaPods, Xcode Simulator debug build, app install·launch 성공
+- 실제 iPhone gate: `xcrun devicectl list devices`는 연결 기기 0대, codesigning identity 조회는 유효 identity 0개였다. 임의 App ID·인증서를 만들지 않았고 실제 iPhone 설치는 `BLOCKED`로 남겼다.
+- 정적 검증: mobile `tsc --noEmit` 통과; Vitest 21 files / 258 tests 통과; Expo SDK 57 iOS static export 753 modules / 2.3MB Hermes bundle 성공
+- workspace 검증: Firebase Rules를 제외한 7개 package check/test 통과, domain-command pure 32 tests·19 Emulator tests skip, Firebase Rules 2 files / 41 tests 통과, 문서 269개 local link와 256개 anchor·canonical ID·index 검사 통과, `git diff --check` 통과
+- Mac 환경 주석: 장기 실행 중인 별도 `model_proxy.js`가 기본 Firestore port `8080`을 점유해 Firebase Rules는 JDK 21과 임시 port `18080`·`19199`에서 실행했다. 저장소 `firebase.json`은 변경하지 않았으며 test scope·rules 파일은 동일하다.
+- 제품 흐름: 이용자 홈→수리→접수→기기→복지지원→설정, 수리사 목록→공개코드→일정→작업→구조화 항목→제출 검토, 위치 권한→주행 기록→종료 확인→저장 요약을 새 Simulator 실행에서 조작·캡처
+- 감사 결과: 문자·이모지 아이콘을 Material Community Icons로 교체하고, danger 버튼 글자를 흰색으로 수정했다. 공통 텍스트 200% 확대 경계와 큰 글씨 세로 배치를 적용한 뒤 iOS `accessibility-extra-extra-extra-large`에서 홈·하단 탭을 재촬영했다.
+- 접근성 tree 확인: 공통 제품 버튼에 명시적 `accessibilityLabel`을 추가한 뒤 iOS accessibility tree에서 시작 CTA가 icon font 문자를 포함하지 않은 `이동 기록 시작`으로 노출됐다.
+- 위치·접근: [iOS Simulator 감사 화면](./design-audit/2026-08-15-ios-simulator/), repository 접근 개발자
+- 수용 화면: [최대 글자 크기 수정](./design-audit/2026-08-15-ios-simulator/21-home-max-text-fixed.png), [기본 글자 크기와 실제 아이콘](./design-audit/2026-08-15-ios-simulator/22-home-icons-fixed.png), [종료 확인](./design-audit/2026-08-15-ios-simulator/23-trip-stop-confirmation-fixed.png), [주행 기록 danger 버튼](./design-audit/2026-08-15-ios-simulator/24-trip-recording-fixed.png)
+- SHA-256: `21` `452b22f2295b83ad4cb40bdb8df0165a0d43f751282cd4e19316960419b2ed65`; `22` `c89b510b3d14c691e3cd2399bbfe4234f31de39fca14e70c4aa024360f485c8f`; `23` `25ae4838185299de1d489383357ad215189a20af69a74caf23981129692c3071`; `24` `c79ff05290b86c513a95f8023aabeeb298aea68865dc58c4bcad0e575598d7f3`
+- 재현: `pnpm --filter @mobility-reliability/mobile check`; `pnpm --filter @mobility-reliability/mobile test`; `pnpm --filter @mobility-reliability/mobile exec expo export --platform ios`; [Mac·iOS runbook](../development/MAC_IOS_RUNBOOK.md)
+- 증명: 현재 Mac에서 iOS Simulator용 development client를 native build·install·launch할 수 있고, deterministic demo의 캡처된 17개 제품 단계를 조작했으며, 열거한 UI 수정이 200% 글자 확대와 기본 글자 크기 화면에 반영됐다.
+- 한계: 실제 iPhone 설치·서명·카메라·VoiceOver·GPS/background lifecycle·offline·배터리·성능은 연결 기기·codesigning identity 부재로 `BLOCKED`이며, Android 영향, production Firebase/Auth/App Check/upload ACK, TestFlight/App Store/Play 배포, field 사용자·기관 결과 또는 WCAG 준수를 증명하지 않는다. Expo Dev Client `Tools` overlay와 개발용 Info.plist 설정은 release UI·archive가 아니다.
+- 사용처: [UPD-20260815-01](../product-updates/UPD-20260815-01-ios-simulator-product-polish.md), [HR-20260815-01](../reports/human/HR-20260815-01-ios-simulator-product-audit.md), [CURRENT_STATUS](../handoffs/CURRENT_STATUS.md)

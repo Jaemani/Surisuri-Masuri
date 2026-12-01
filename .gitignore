@@ -9,5 +9,13 @@
 
 # Local tools
 .DS_Store
+*-firebase-adminsdk-*.json
+**/GoogleService-Info.plist
+**/google-services.json
+**/release/reviewer-fixture-plan.json
+**/release/ios-export-options.plist
+**/release/ios-signing-verification.json
+**/.firebase/
+**/._*
 .idea/
 .vscode/

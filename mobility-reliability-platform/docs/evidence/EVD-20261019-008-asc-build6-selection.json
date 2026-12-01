@@ -1,0 +1,65 @@
+{
+  "date": "2026-10-19",
+  "appAppleId": "6818762810",
+  "bundleId": "com.jaemani.surisurimasuri",
+  "method": "Authenticated App Store Connect UI through Safari using cua; existing user login. No browser credential or cookie extraction.",
+  "appleProcessing": {
+    "version": "1.0.0",
+    "build": "6",
+    "binaryState": "Validated",
+    "uploadDateDisplayed": "Oct 19, 2026 at 3:48 PM",
+    "testFlightStatusAfterEncryptionResponse": "Ready to Submit; expires in 90 days",
+    "appUsesNonExemptEncryption": false,
+    "encryptionResponse": "None of the algorithms mentioned above",
+    "responseBasis": "Existing release/store-privacy-draft.json source and dependency audit: operating-system cryptography, no custom or additional encryption implementation found. No binding agreement was accepted in this step."
+  },
+  "distribution": {
+    "previousSelectedBuild": "5",
+    "selectedBuild": "6",
+    "saved": true,
+    "persistedAfterFullPageReload": true,
+    "releaseMode": "Manually release this version",
+    "status": "Prepare for Submission",
+    "submittedForAppReview": false
+  },
+  "icon": {
+    "includedAssetsObservedInAppleUI": true,
+    "fullSizeAssetOpened": true,
+    "observation": "Apple Included Assets for selected build6 displays the blue/navy service wrench and mobility mark on white. It is not the old purple mark.",
+    "managementHeaderObservation": "The small App Store Connect management header and the separate Apps list both still display the old purple mark after full reload and navigation. Its cause is not established; do not claim a cache fix or complete header update.",
+    "alternateIconProbe": "Signed build6 Info.plist contains only CFBundlePrimaryIcon named AppIcon for iPhone/iPad and no alternate-icon dictionary. The source AppIcon catalog has one universal1024 rendition, with no named dark/tinted variation.",
+    "binaryEvidence": "docs/evidence/EVD-20261019-003-native-build6-icon.json",
+    "newUploadThisFollowup": false
+  },
+  "privacyDraft": {
+    "previousTypeCount": 5,
+    "savedTypeCount": 7,
+    "addedTypes": [
+      { "type": "Precise Location", "purposes": ["App Functionality", "Analytics"], "linkedToIdentity": true, "tracking": false },
+      { "type": "Device ID", "purposes": ["App Functionality"], "linkedToIdentity": true, "tracking": false }
+    ],
+    "existingTypesPreserved": ["Phone Number", "Other Financial Info", "Other User Content", "User ID", "Other Diagnostic Data"],
+    "additionalSetupCompleted": true,
+    "publishButtonEnabledAfterSetup": true,
+    "publishedThisFollowup": false,
+    "notAnEndToEndCollectionOrRetentionVerification": true
+  },
+  "appleSupport": {
+    "caseId": "103001513945",
+    "submitted": true,
+    "channel": "Apple Developer Support > App Setup > Metadata, Screenshots and App Previews > Email",
+    "purpose": "Report the old app-list/header icon despite the verified selected build6 Included Assets icon; ask Apple to verify shipping icon selection and explain metadata refresh.",
+    "confirmation": "Apple UI thank-you page displays case ID103001513945 and says it will review the message and reply.",
+    "dataSent": "App identity, version/build, upload time, reproducible UI observations, and existing account contact. No credentials, service-account key, real beneficiary record, or location data sent.",
+    "replyReceived": false,
+    "notAnAppReviewSubmission": true
+  },
+  "physicalDeviceProbe": { "command": "xcrun devicectl list devices", "result": "No devices found", "exitCode": 0 },
+  "remaining": [
+    "Public policy and final collection/retention behavior must agree before privacy publication and review submission.",
+    "Account erasure remains disabled pending managed inventory migration/retirement and end-to-end verification.",
+    "Reviewer fixtures need two explicitly disposable Firebase test-phone configuration slots; existing accounts were not changed.",
+    "Physical iPhone Auth/App Attest and manual GPS lifecycle verification remain unproven.",
+    "Old management-header icon remains visibly unresolved; shipping build6 icon is independently verified."
+  ]
+}

@@ -1,6 +1,6 @@
 # ADR-0038: Cold launch에서 백그라운드 위치 서비스를 재조정한다
 
-- 상태: accepted
+- 상태: superseded by [ADR-0069](./ADR-0069-explicit-gps-authority-and-account-isolation.md)
 - 결정일: 2026-07-23
 - 관련 결정: [ADR-0037](./ADR-0037-fail-closed-background-gps-capture.md)
 

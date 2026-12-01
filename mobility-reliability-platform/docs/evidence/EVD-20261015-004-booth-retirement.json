@@ -1,0 +1,19 @@
+{
+  "date": "2026-10-15",
+  "environment": "Local repository and Firebase Hosting; local archives preserved",
+  "status": "retired-and-remote-disable-http-verified",
+  "tests": {
+    "command": "rtk proxy node --test scripts/retired-booth-guard.test.mjs",
+    "passed": 8,
+    "failed": 0,
+    "scope": "Direct invocation of six guard/build/assets/package/smoke/capture modules refuses execution; Firebase config has zero active hosting targets; QR/capture source has no live booth HTTP address"
+  },
+  "documentationChecks": { "command": "rtk proxy pnpm check:docs", "markdownLinks": 296, "integrityFiles": 278, "status": "passed" },
+  "activeAddressScan": "No active booth HTTP URLs found outside historical artifact archives and intentional serviceLinks blocked-host security tests; support URLs unchanged.",
+  "configuration": "firebase.booth.json hosting=[]; former settings kept only under _retiredHostingConfiguration for historical reference",
+  "documentation": "Public booth URLs removed from runnable source, active guide and written evidence. Historical document notices explicitly prohibit reuse and preserve past results.",
+  "archives": "No raw data, original screenshots, recordings or archived QR assets removed or rewritten. Ignored artifacts may still contain historical URLs and must not be redistributed.",
+  "unchangedBoundaries": ["surisuri-support hosting configuration and support/privacy URLs", "serviceLinks blocked-host security tests", "local demo repositories and general Playwright tests"],
+  "remoteHosting": { "owner": "root", "disableVerified": true, "httpVerified": true, "sites": ["surisuri-booth", "surisuri-booth-console"], "verifiedDomainSuffixes": ["web.app", "firebaseapp.com"], "httpStatus": 404, "body": "Site Not Found", "recovery": "Explicit future deployment can restore hosting; site records and local archives were not permanently deleted" },
+  "productUpdate": "../product-updates/UPD-20261015-03-booth-retirement.json"
+}

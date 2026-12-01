@@ -1,0 +1,46 @@
+{
+  "date": "2026-10-19",
+  "scope": "Source-only console consumer gate for managed existing-repair research artifacts. No production cleanup, activation, deployment or hosting change.",
+  "contract": {
+    "projection": "getConsoleOperationsSnapshot?projection=research_analysis",
+    "safeFields": ["tenantId", "status", "inventoryVersion", "datasetSha256", "artifactIds"],
+    "statuses": ["ready", "blocked", "invalidated"],
+    "nullableWhenUnavailable": ["inventoryVersion", "datasetSha256"],
+    "inventoryVersionFormat": "Exact backend inventory_version:revision string, compared against trusted registered artifact metadata; no approved production version was invented."
+  },
+  "implementation": [
+    "Firebase repository uses current ID token, App Check, selected-tenant request/response binding and cache:no-store for research validity reads.",
+    "Local Firebase validity reads bypass the repository snapshot cache rather than retaining an earlier ready DTO.",
+    "Mobility analysis requires ready status plus exact selected tenant, registered existing-repair-evidence artifact ID, inventory version, dataset SHA256 and payload dataset SHA256.",
+    "The existing legacy JSON has no verified inventoryVersion. The managed artifact registry is intentionally empty; a guessed ready flag cannot expose old analysis.",
+    "ExperimentalRepairAnalysis no longer imports static existingRepairEvidence JSON. Only the explicitly labelled demo/test fixture module imports it, and the production compile branch removes that module/data.",
+    "The UI shows a plain loading/unavailable panel, clears ready display while refreshing on focus and every30 visible seconds, fences slow old responses, and never renders the preceding tenant's ready state.",
+    "Research validity failure is isolated from dashboard, repair operations and other existing workflows."
+  ],
+  "checks": {
+    "consoleUnitSuite": "79 passed, 6 files",
+    "consoleTypecheck": "pass",
+    "productionBuild": "pass; forced VITE_OPERATIONS_SOURCE=firebase, output only /tmp/surisuri-managed-research-production-20261019",
+    "productionActiveEntry": "/assets/index-CJyqfc2u.js",
+    "productionBundleInspection": "Active production JS contains unavailable state and contains neither legacy dataset hash fcca04571746290c4d1e0e5b2d6a1a3b8615d123a873868718abc3ce36e26f25, fixture-existing-repairs-v1, nor legacy12.77 model metric.",
+    "targetedBrowserTests": "2 passed independently on isolated local servers: managed validity guard and explicit demo fixture preview.",
+    "managedBrowserCases": "7: missing, foreign tenant, blocked, invalidated, invalid status, mismatched hash, and unregistered ready. Every case hides research metrics/tabs while beneficiary mobility and repair operations remain available.",
+    "demoBrowserCase": "Explicit fixture label visible, research tabs and example advice usable; no production validity claim.",
+    "browserDataScope": "Synthetic selected tenant/users/operations; managed responses intercepted locally. No production Firebase read/write needed by these browser tests.",
+    "isolatedServers": "127.0.0.1:19417 local-firebase fixture mode and127.0.0.1:19419 explicit demo mode; both stopped after testing. Existing owner servers were not stopped.",
+    "gitDiffCheck": "pass"
+  },
+  "commands": {
+    "unit": "rtk proxy pnpm --filter @mobility-reliability/console test",
+    "typecheck": "rtk proxy pnpm --filter @mobility-reliability/console typecheck",
+    "build": "rtk proxy env VITE_OPERATIONS_SOURCE=firebase pnpm --filter @mobility-reliability/console exec vite build --outDir /tmp/surisuri-managed-research-production-20261019",
+    "managedBrowser": "rtk proxy env PLAYWRIGHT_CONSOLE_URL=http://127.0.0.1:19417 PLAYWRIGHT_MOBILE_URL=http://127.0.0.1:19418 PLAYWRIGHT_RESEARCH_GUARD=1 pnpm exec playwright test --project console-chromium --grep @managed-research",
+    "demoBrowser": "rtk proxy env PLAYWRIGHT_CONSOLE_URL=http://127.0.0.1:19419 PLAYWRIGHT_MOBILE_URL=http://127.0.0.1:19418 PLAYWRIGHT_RESEARCH_FIXTURE=1 pnpm exec playwright test --project console-chromium --grep @research-fixture"
+  },
+  "remainingGates": [
+    "Production research remains unavailable until actual managed artifact metadata with verified tenant/inventoryVersion/dataset lineage is registered and matches the authoritative current server DTO.",
+    "This source gate is not evidence that unmanaged copies, exports, backups or deployed old bundles were physically removed, nor that consumerInventoryComplete/unmanagedCopiesCleared or account deletion activation flags were enabled.",
+    "No public site was published and no native, backend, rules, scripts or CURRENT_STATUS handoff file was edited by this console workstream."
+  ],
+  "relatedUpdate": "../product-updates/UPD-20261019-07-managed-research-consumer.json"
+}

@@ -1,0 +1,32 @@
+{
+  "status": "owner-confirmed-inputs-policy-published-runtime-verification-pending",
+  "updatedAt": "2026-10-15",
+  "operator": {
+    "displayName": "수리수리마수리 팀",
+    "type": "unincorporated-project-team",
+    "memberCount": 3,
+    "supportEmail": "leejaeman0227@gmail.com",
+    "privacyContactName": null,
+    "privacyContactPublicationConfirmed": false
+  },
+  "distributionGoal": "production-app-stores",
+  "operatingStage": "pilot",
+  "retentionIntent": {
+    "withdrawalGraceDays": 7,
+    "withdrawalProcessing": "automatic-after-grace-period",
+    "cancellationBeforeDeletionStarts": true,
+    "purpose": "repair-dispute-response",
+    "repairRecordsMonthsAfterWithdrawal": 3,
+    "repairRecordsScope": "minimum-necessary-only",
+    "phoneOnWithdrawal": "delete",
+    "gpsOnWithdrawal": "delete",
+    "legalBasisValidated": false,
+    "implementedAndVerified": false
+  },
+  "openDecisions": [
+    "Confirm named privacy contact and publication permission",
+    "Confirm controller responsibilities between team and welfare institution",
+    "Validate retention basis, minimum fields, backup handling and deletion schedule",
+    "Review individual-account eligibility for actual sensitive-data scope"
+  ]
+}

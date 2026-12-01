@@ -9,7 +9,7 @@
 ## Greenfield boundary
 
 - 상위 폴더의 `soo-ri`, `soo-ri-admin`, `power_assist_device_helper_backend` 코드에 runtime 의존성을 만들지 않는다.
-- 기존 코드, 브랜드, 화면, 로고, 문구를 복사하지 않는다.
+- 사용자 승인 제품명 `수리수리마수리`를 사용한다. 기존 코드·화면·로고 파일·문구는 복사하지 않고 시각 자산은 신규 제작한다.
 - 승인된 DB 형식과 수리데이터는 `docs/data/MIGRATION_GATES.md`를 통과한 뒤 명시적 importer로만 이관한다.
 - 외부 IoT 센서와 과거 GPS API는 신규 텔레메트리의 의존성이 아니다. 모바일 기기의 자체 GPS가 1차 데이터원이다.
 

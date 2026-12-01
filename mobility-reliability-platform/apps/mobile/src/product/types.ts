@@ -1,4 +1,4 @@
-export type UserTab = 'home' | 'repairs' | 'device' | 'support' | 'settings';
+export type UserTab = 'home' | 'repairs' | 'maintenance' | 'device' | 'support' | 'settings';
 
 export type ProductRole = 'user' | 'repairer';
 
@@ -21,7 +21,7 @@ export type DeviceTimelineItem = {
   date: string;
   title: string;
   detail: string;
-  tone: 'teal' | 'orange' | 'blue';
+  tone: 'success' | 'orange' | 'blue';
 };
 
 export type SubsidySummary = {
@@ -40,6 +40,7 @@ export type DeviceSummary = {
   registeredAt: string;
   status: 'healthy' | 'attention';
   timeline: DeviceTimelineItem[];
+  maintenance?: import('./maintenance').MaintenanceSnapshot;
 };
 
 export type RepairJob = {
@@ -71,6 +72,12 @@ export type RepairerRoleSession = { role: 'repairer'; displayName: string; isDem
 
 export type BeneficiaryProductSnapshot = {
   roleSession: UserRoleSession;
+  /** Server-authoritative identifiers used only when submitting beneficiary commands. */
+  commandScope?: {
+    beneficiaryId: string;
+    deviceId: string;
+    preciseLocationConsentRevisionId?: string;
+  };
   repairRequest: RepairWorkOrder | null;
   device: DeviceSummary;
   subsidy: SubsidySummary;

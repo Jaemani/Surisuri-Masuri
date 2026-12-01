@@ -1,0 +1,49 @@
+{
+  "date": "2026-10-15",
+  "retiredSiteIdentifier": "surisuri-booth-console",
+  "retirementNote": "Public booth retired on 2026-10-15. Prior capture evidence remains historical and is not a current public-access claim.",
+  "navigation": "이동 데이터 분석",
+  "dataset": "Frozen anonymous Seongdong repair-history research aggregate; not live selected-tenant data",
+  "deployment": {
+    "site": "surisuri-booth-console",
+    "version": "c57b7dbe91808c94",
+    "cliExit": 1,
+    "cliMessage": "Supplied version is the current active version",
+    "liveBundle": "/assets/index-B2OfTWie.js",
+    "verifiedViaPublicBrowser": true
+  },
+  "checks": {
+    "analysisHeadingVisible": true,
+    "approvedServiceSymbolVisible": true,
+    "pageErrors": 0,
+    "desktopHorizontalOverflow": false,
+    "reviewFixtureProjectionTests": 3,
+    "offlineModelTests": 7,
+    "consoleUnitTests": 56,
+    "mobileUnitTests": 304,
+    "domainCommandUnitTests": 70,
+    "domainCommandEmulatorTestsSkippedInUnitRun": 33,
+    "accountDeletionDedicatedSuite": "31 passed including 4 Firestore emulator tests, demo-domain-command; root independently reran with Java 21",
+    "analysisPagePlaywright": "1 passed; only reviewed analysis snapshot updated",
+    "wholeWorkspaceOrNativeE2EClaim": false
+  },
+  "screenshot": "artifacts/private/model-review/published-analysis-desktop.png",
+  "nativeScreenshotsOrSubmission": false,
+  "deletionApiDeployment": {
+    "target": "functions:domain-command:manageAccountDeletion",
+    "result": "Failed before function upload: permission denied enabling cloudscheduler.googleapis.com",
+    "newApiDeploymentVerified": false,
+    "workerActivated": false,
+    "realUserDataDeleted": false,
+    "ownerAction": "Approve Cloud Scheduler API activation in soo-ri"
+  },
+  "reviewAccountProvisioning": {
+    "attempted": true,
+    "result": "TEST_PHONE_LIMIT_EXCEEDED before external mutation",
+    "newAuthUsersCreated": 0,
+    "newFirestoreFixtureDocumentsCreated": 0,
+    "existingTestPhoneMapModified": false,
+    "privateCodesPrinted": false,
+    "ownerAction": "Free two unused test-phone configuration slots; never remove real user accounts"
+  }
+}

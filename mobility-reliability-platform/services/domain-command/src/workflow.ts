@@ -11,6 +11,9 @@ import type {
   Role,
   SubsidySummary,
   TransitionRepairRequestCommand,
+  EndTelemetryTripCommand,
+  RegisterAppInstallationCommand,
+  StartTelemetryTripCommand,
 } from './types.js';
 
 const createRoles = new Set<Role>(['beneficiary', 'guardian', 'case_worker', 'tenant_admin']);
@@ -131,6 +134,39 @@ export function normalizeSubsidyCommand(input: unknown): AppendSubsidyTransactio
   if (value.reversesTransactionId !== undefined) command.reversesTransactionId = safeId(value.reversesTransactionId, 'reversesTransactionId');
   if (value.note !== undefined) command.note = safeText(value.note, 'note', 1000);
   return command;
+}
+
+export function normalizeStartTelemetryTripCommand(input: unknown): StartTelemetryTripCommand {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new DomainCommandError('INVALID_COMMAND', 'Request body must be an object.');
+  const value = input as Record<string, unknown>;
+  const allowed = new Set(['deviceId', 'clientSessionId', 'installationId', 'consentRevisionId', 'captureMode']);
+  if (Object.keys(value).some((key) => !allowed.has(key))) throw new DomainCommandError('UNEXPECTED_COMMAND_FIELD', 'The telemetry trip command contains unsupported fields.');
+  if (value.captureMode !== 'foreground' && value.captureMode !== 'background') throw new DomainCommandError('INVALID_CAPTURE_MODE', 'captureMode must be foreground or background.');
+  return {
+    deviceId: safeId(value.deviceId, 'deviceId'),
+    clientSessionId: safeId(value.clientSessionId, 'clientSessionId'),
+    installationId: safeId(value.installationId, 'installationId'),
+    consentRevisionId: safeId(value.consentRevisionId, 'consentRevisionId'),
+    captureMode: value.captureMode,
+  };
+}
+
+export function normalizeRegisterAppInstallationCommand(input: unknown): RegisterAppInstallationCommand {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new DomainCommandError('INVALID_COMMAND', 'Request body must be an object.');
+  const value = input as Record<string, unknown>;
+  if (Object.keys(value).some((key) => key !== 'installationId')) throw new DomainCommandError('UNEXPECTED_COMMAND_FIELD', 'The app installation command contains unsupported fields.');
+  return { installationId: safeId(value.installationId, 'installationId') };
+}
+
+export function normalizeEndTelemetryTripCommand(input: unknown): EndTelemetryTripCommand {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new DomainCommandError('INVALID_COMMAND', 'Request body must be an object.');
+  const value = input as Record<string, unknown>;
+  const allowed = new Set(['tripId', 'clientSessionId']);
+  if (Object.keys(value).some((key) => !allowed.has(key))) throw new DomainCommandError('UNEXPECTED_COMMAND_FIELD', 'The telemetry trip command contains unsupported fields.');
+  return {
+    tripId: safeId(value.tripId, 'tripId'),
+    clientSessionId: safeId(value.clientSessionId, 'clientSessionId'),
+  };
 }
 
 function signedAdjustmentKrw(value: unknown): number {

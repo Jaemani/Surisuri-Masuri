@@ -50,3 +50,5 @@ artifacts/device-smoke/
 # Agent-local tool configuration
 .claude/
 CLAUDE.md
+# Generated Firebase Functions bundle. `firebase deploy` rebuilds it via predeploy.
+services/domain-command/deploy/index.cjs

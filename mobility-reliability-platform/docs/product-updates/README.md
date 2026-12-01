@@ -1,5 +1,21 @@
 # 제품 업데이트 기록
 
+- [UPD-20261106-03 기관·이용자·수리자 시연 화면 자료](./UPD-20261106-03-ppt-capture.md)
+- [UPD-20261106-02 근거와 변화 이유가 보이는 점검 예측](./UPD-20261106-02-mobility-results.md)
+- [UPD-20261105-01 이동량과 수리 이력을 연결한 시연 기능](./UPD-20261105-01-mobility-demo.md)
+- [UPD-20261104-01 테스트 계정의 점검 통계 연결](./UPD-20261104-01-review-maintenance-cohort.md)
+- [UPD-20261103-01 점검 안내 진입점 개선](./UPD-20261103-01-maintenance-priorities.md)
+
+- [점검·관리 탭과 GPS 종료 레이아웃 (2026-10-22)](./UPD-20261022-03-maintenance-tab.json)
+- [시연 계정 이름·수리 이력 보강 (2026-10-22)](./UPD-20261022-04-review-fixture-enrichment.json)
+- [테스트 전화번호 교체 (2026-10-22)](./UPD-20261022-02-review-credential-rotation.json)
+
+- [iOS App Check 네이티브 초기화 교정 (2026-10-19)](./UPD-20261019-21-native-appcheck-bootstrap.json)
+
+- [iOS 빌드8 내부 TestFlight 업로드 (2026-10-19)](./UPD-20261019-20-internal-build8.json)
+
+- [로고 파랑·남색 공통 팔레트 (2026-10-19)](./UPD-20261019-19-logo-palette.json)
+
 제품 업데이트는 **제품 또는 제품을 이루는 공학 기반에서 실제로 발생했고, 지정된 환경에서 검증된 변화**만 기록한다. 작업 계획, 단순 커밋 목록, 회의 메모가 아니다.
 
 사용자 릴리스와 로컬 공학 증분은 같은 상태로 취급하지 않는다. 로컬·합성·Emulator에서만 확인한 변화도 향후 제품 동작을 구성하는 독립 증분이면 기록할 수 있지만, `배포 환경`, `데이터 유형`, `제외 범위`와 사람 검토 상태를 명시한다. 이런 문서는 production 배포나 사용자 이용 가능성을 주장하지 않는다.
@@ -53,7 +69,7 @@
 
 ## 전체 인벤토리
 
-이 목록은 현재 상태 요약이 아니라 누락 방지를 위한 append-only 문서 인벤토리다. 최신 구현 경계는 [문서 인덱스의 현재 상태](../INDEX.md#4-2026-08-14-현재-검증된-구현-경계)를 먼저 본다.
+이 목록은 현재 상태 요약이 아니라 누락 방지를 위한 append-only 문서 인벤토리다. 최신 구현 경계는 [문서 인덱스의 현재 상태](../INDEX.md#4-2026-08-15-현재-검증된-구현-경계)를 먼저 본다.
 
 - [UPD-20260721-01](./UPD-20260721-01-foundation.md)
 - [UPD-20260721-02](./UPD-20260721-02-executable-foundation.md)
@@ -113,3 +129,13 @@
 - [UPD-20260813-36](./UPD-20260813-36-unsupported-claim-omission.md)
 - [UPD-20260813-37](./UPD-20260813-37-web-visual-validation.md)
 - [UPD-20260820-01](./UPD-20260820-01-approved-brand-and-screenshots.md)
+- [UPD-20260815-01](./UPD-20260815-01-ios-simulator-product-polish.md)
+- [UPD-20260825-01](./UPD-20260825-01-institution-branding.md)
+- [UPD-20260826-01](./UPD-20260826-01-canonical-firebase-data.md)
+- [UPD-20260826-02](./UPD-20260826-02-institution-console-ui-audit.md)
+# 최근 출시 보완
+
+- [UPD-20260910-01 — 출시 전 인증·위치 안내 보완](./UPD-20260910-01-release-auth-hardening.md)
+- [UPD-20260917-01 — 부스 QR 웹 체험 (과거 기록·종료)](./UPD-20260917-01-booth-qr.md)
+- [UPD-20261015-03 — 공개 부스 배포 종료](./UPD-20261015-03-booth-retirement.json)
+- [UPD-20260920-01 — 심사 전 도움말·누락 검사](./UPD-20260920-01-review-preflight.md)

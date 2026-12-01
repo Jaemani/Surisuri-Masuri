@@ -1,7 +1,8 @@
 export interface MobileBeneficiarySnapshot {
   roleSession: { role: 'user'; displayName: string; isDemo: false };
+  commandScope: { beneficiaryId: string; deviceId: string; preciseLocationConsentRevisionId?: string };
   repairRequest: null | { id: string; title: string; createdAt: string; status: 'received' | 'assigned' | 'visit_scheduled' | 'completed'; repairer: string; visitAt: string };
-  device: { id: string; name: string; registrationNumber: string; registeredAt: string; status: 'healthy' | 'attention'; timeline: DeviceTimelineEntry[] };
+  device: { id: string; name: string; registrationNumber: string; registeredAt: string; status: 'healthy' | 'attention'; timeline: DeviceTimelineEntry[]; maintenance?: import('./maintenance-projection.js').MaintenanceSnapshot };
   subsidy: { program: string; cycle: string; used: number; total: number; nextReview: string; note: string };
 }
 
@@ -103,9 +104,9 @@ export interface MobileRepairerSnapshot {
 
 export type MobileProductSnapshot = MobileBeneficiarySnapshot | MobileRepairerSnapshot;
 
-export type ConsoleProjectionName = 'dashboard' | 'users' | 'devices' | 'repairs' | 'ledger' | 'inspections' | 'partners' | 'reports' | 'services';
+export type ConsoleProjectionName = 'dashboard' | 'users' | 'devices' | 'repairs' | 'ledger' | 'inspections' | 'partners' | 'reports' | 'services' | 'research_analysis';
 
 export interface ProductProjectionStore {
-  getMobileSnapshot(actor: import('./types.js').ActorContext): Promise<MobileProductSnapshot>;
+  getMobileSnapshot(actor: import('./types.js').ActorContext, options?: { includeMaintenance?: boolean }): Promise<MobileProductSnapshot>;
   getConsoleProjection(actor: import('./types.js').ActorContext, projection: ConsoleProjectionName): Promise<unknown>;
 }

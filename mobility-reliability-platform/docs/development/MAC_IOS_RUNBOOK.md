@@ -2,9 +2,9 @@
 
 ## 문서 상태
 
-- 기준일/commit: 2026-08-14 / `dc2548c`
-- 검증됨: WSL 회귀, Android/iOS Expo static export
-- 미검증: clean Mac의 Xcode build, Simulator 설치, 실제 iPhone 설치·GPS lifecycle·배터리
+- 기준일/commit: 2026-08-15 / `origin/main` `0a68452` + [UPD-20260815-01](../product-updates/UPD-20260815-01-ios-simulator-product-polish.md)의 local working tree
+- 검증됨: WSL 회귀, Android/iOS Expo static export, 2026-08-15 Mac의 Xcode Simulator debug build·설치·실행과 deterministic demo 제품 흐름 ([EVD-20260815-001](../evidence/2026-08-product.md#evd-20260815-001--macios-simulator-native-smoke와-모바일-제품-완성도-보강))
+- 미검증: 실제 iPhone 설치·signing·QR camera·GPS lifecycle·VoiceOver·배터리, release archive·TestFlight
 - 현재 지원 경로: local Xcode. EAS는 `eas.json`, project ID, credentials 절차가 없어 지원 경로가 아니다.
 
 ## 지금 확인할 수 있는 것
@@ -33,6 +33,7 @@ rtk git status --short
 - 최신 프로젝트 호환 Xcode와 Command Line Tools
 - Xcode license/first launch 완료
 - CocoaPods 사용 가능
+- 전체 workspace Firebase Emulator 검증에는 Java 21 이상
 - 실제 iPhone은 Trust, Developer Mode, 잠금 해제 상태
 
 ```bash
@@ -42,9 +43,10 @@ rtk proxy pnpm --version
 rtk proxy xcode-select -p
 rtk proxy xcodebuild -version
 rtk proxy pod --version
+rtk proxy /opt/homebrew/opt/openjdk@21/bin/java -version
 ```
 
-검증된 macOS/Xcode/CocoaPods 버전 조합은 아직 없다. 최초 성공 시 결과 manifest에 버전을 기록한다.
+2026-08-15 확인 조합은 Node 22.23.0, pnpm 11.8.0, Xcode 26.6, CocoaPods 1.17.0이다. 기본 `java`가 17이면 최신 Firebase Emulator가 거부하므로 설치된 JDK 21을 명시적으로 선택한다. 이는 Simulator 성공 조합이며 실제 iPhone·release archive 호환성 증거가 아니다.
 
 ## 3. 정적 게이트
 

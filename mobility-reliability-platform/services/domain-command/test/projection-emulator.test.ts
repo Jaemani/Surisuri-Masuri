@@ -36,18 +36,135 @@ async function seed(tenantId: string) {
 }
 
 describe('Firestore purpose-limited projection adapter', () => {
+  emulatorTest('legacy repair history remains available to maintenance without claiming verified timeline events', async () => {
+    const tenantId = `tenant-${randomUUID()}`; await seed(tenantId);
+    const repair = db.doc(`tenants/${tenantId}/repairs/legacy-own-1`);
+    await repair.set({ tenant_id: tenantId, repair_id: repair.id, device_id: 'device-1', status: 'completed', source_quality: 'legacy_unverified', occurred_at: Timestamp.fromDate(new Date('2025-06-10T00:00:00.000Z')), issue_summary: 'PRIVATE-LEGACY-ISSUE' });
+    await repair.collection('items').doc('legacy-item').set({ tenant_id: tenantId, repair_id: repair.id, repair_item_id: 'legacy-item', source_quality: 'legacy_unverified', category_code: 'wheel_tire', action_code: 'replace', quantity: 1, detail_text: 'PRIVATE-LEGACY-ITEM' });
+    const snapshot = await new FirestoreProductProjectionStore(db).getMobileSnapshot(actor(tenantId, ['beneficiary'], 'beneficiary-1', 'person-1'), { includeMaintenance: true });
+    if (!('device' in snapshot)) throw new Error('expected beneficiary projection');
+    expect(snapshot.device.maintenance?.parts.find((part) => part.component === 'wheel_tire')).toMatchObject({ historyCount: 1, includesLegacyHistory: true, lastRepairAt: '2025-06-10T00:00:00.000Z' });
+    expect(snapshot.device.timeline.map((entry) => entry.id)).not.toContain('repair-legacy-own-1');
+    expect(snapshot.device.timeline.map((entry) => entry.id)).toContain('repair-repair-verified-1');
+    for (const sentinel of ['PRIVATE-LEGACY-ISSUE', 'PRIVATE-LEGACY-ITEM']) expect(JSON.stringify(snapshot)).not.toContain(sentinel);
+  });
+
+  emulatorTest('maintenance shares only eligible same-tenant aggregates, never another device history or raw identifiers', async () => {
+    const tenantId = `tenant-${randomUUID()}`, foreignTenant = `foreign-${randomUUID()}`; await seed(tenantId);
+    async function addReference(targetTenant: string, index: number, gapDays: number) {
+      const tenant = db.doc(`tenants/${targetTenant}`), deviceId = `PRIVATE-REFERENCE-DEVICE-${index}`, personId = `PRIVATE-REFERENCE-PERSON-${index}`;
+      await tenant.collection('people').doc(personId).set({ tenant_id: targetTenant, person_id: personId, status: 'active' });
+      await tenant.collection('devices').doc(deviceId).set({ tenant_id: targetTenant, device_id: deviceId, status: 'active' });
+      const uid = `reference-uid-${targetTenant}-${index}`;
+      await tenant.collection('memberships').doc(uid).set({ tenant_id: targetTenant, firebase_uid: uid, person_id: personId, roles: ['beneficiary'], status: 'active', valid_from: Timestamp.fromMillis(Date.now() - 60_000) });
+      await tenant.collection('deviceAssignments').doc(`assignment-reference-${index}`).set({ tenant_id: targetTenant, assignment_id: `assignment-reference-${index}`, device_id: deviceId, person_id: personId, status: 'active', valid_from: Timestamp.fromMillis(Date.now() - 60_000) });
+      for (let visit = 0; visit < 3; visit++) {
+        const repair = tenant.collection('repairs').doc(`PRIVATE-REFERENCE-REPAIR-${index}-${visit}`);
+        await repair.set({ tenant_id: targetTenant, repair_id: repair.id, device_id: deviceId, status: 'completed', source_quality: 'verified', occurred_at: Timestamp.fromMillis(Date.parse('2024-01-01T00:00:00Z') + visit * gapDays * 86_400_000), issue_summary: 'PRIVATE-REFERENCE-FREE-TEXT' });
+        await repair.collection('items').doc('item-1').set({ tenant_id: targetTenant, repair_id: repair.id, repair_item_id: 'item-1', source_quality: 'verified', category_code: 'wheel_tire', action_code: 'replace', quantity: 1 });
+      }
+    }
+    for (let index = 0; index < 5; index++) { await addReference(tenantId, index, 30); await addReference(foreignTenant, index, 300); }
+    const snapshot = await new FirestoreProductProjectionStore(db).getMobileSnapshot(actor(tenantId, ['beneficiary'], 'beneficiary-1', 'person-1'), { includeMaintenance: true });
+    if (!('device' in snapshot)) throw new Error('expected beneficiary projection');
+    const maintenance = snapshot.device.maintenance;
+    expect(maintenance?.parts.find((part) => part.component === 'wheel_tire')).toMatchObject({ historyCount: 0, lastRepairAt: null, referenceDevices: 5, referencePairs: 10, medianDays: 30, rangeDays: [30, 30], regressionDays: null });
+    for (const sentinel of ['PRIVATE-REFERENCE-', foreignTenant, tenantId, 'beneficiary-1', 'person-1', 'occurred_at', 'repair_id', 'deviceAssignments']) expect(JSON.stringify(maintenance)).not.toContain(sentinel);
+  });
+
+  emulatorTest('own fixture repair history stays visible although its rows are excluded from reference training', async () => {
+    const tenantId = `tenant-${randomUUID()}`; await seed(tenantId);
+    const tags = { fixture_owner: 'app-review-v1', scopeTest: 'reviewer', exclude_from_model: true, exclude_from_operations: true, source: 'app_review_fixture' };
+    await db.doc(`tenants/${tenantId}/repairs/history-1`).update(tags);
+    await db.doc(`tenants/${tenantId}/repairs/history-1/items/item-01`).update(tags);
+    const snapshot = await new FirestoreProductProjectionStore(db).getMobileSnapshot(actor(tenantId, ['beneficiary'], 'beneficiary-1', 'person-1'), { includeMaintenance: true });
+    if (!('device' in snapshot)) throw new Error('expected beneficiary projection');
+    expect(snapshot.device.maintenance?.parts.find((part) => part.component === 'brakes')).toMatchObject({ historyCount: 2, lastRepairAt: '2026-08-13T00:00:00.000Z', referencePairs: 0, regressionDays: null });
+    expect(snapshot.device.timeline.map((entry) => entry.id)).toContain('repair-history-1');
+  });
+
+  emulatorTest('inactive, deleted, and unassigned subjects cannot supply maintenance reference statistics', async () => {
+    const tenantId = `tenant-${randomUUID()}`; await seed(tenantId);
+    const tenant = db.doc(`tenants/${tenantId}`);
+    for (let index = 0; index < 5; index++) {
+      const personId = `excluded-person-${index}`, deviceId = `excluded-device-${index}`;
+      await tenant.collection('people').doc(personId).set({ tenant_id: tenantId, person_id: personId, status: index < 2 ? 'deleted' : index < 4 ? 'inactive' : 'active' });
+      await tenant.collection('devices').doc(deviceId).set({ tenant_id: tenantId, device_id: deviceId, status: 'active' });
+      const uid = `excluded-uid-${tenantId}-${index}`;
+      await tenant.collection('memberships').doc(uid).set({ tenant_id: tenantId, firebase_uid: uid, person_id: personId, roles: ['beneficiary'], status: 'active', valid_from: Timestamp.fromMillis(Date.now() - 60_000) });
+      if (index < 4) await tenant.collection('deviceAssignments').doc(`excluded-assignment-${index}`).set({ tenant_id: tenantId, assignment_id: `excluded-assignment-${index}`, person_id: personId, device_id: deviceId, status: 'active', valid_from: Timestamp.fromMillis(Date.now() - 60_000) });
+      for (let visit = 0; visit < 3; visit++) {
+        const repair = tenant.collection('repairs').doc(`excluded-repair-${index}-${visit}`);
+        await repair.set({ tenant_id: tenantId, repair_id: repair.id, device_id: deviceId, status: 'completed', source_quality: 'verified', occurred_at: Timestamp.fromMillis(Date.parse('2024-01-01T00:00:00Z') + visit * 30 * 86_400_000) });
+        await repair.collection('items').doc('item-1').set({ tenant_id: tenantId, repair_id: repair.id, repair_item_id: 'item-1', source_quality: 'verified', category_code: 'wheel_tire', action_code: 'replace', quantity: 1 });
+      }
+    }
+    const snapshot = await new FirestoreProductProjectionStore(db).getMobileSnapshot(actor(tenantId, ['beneficiary'], 'beneficiary-1', 'person-1'), { includeMaintenance: true });
+    if (!('device' in snapshot)) throw new Error('expected beneficiary projection');
+    expect(snapshot.device.maintenance?.parts.find((part) => part.component === 'wheel_tire')).toMatchObject({ referenceDevices: 0, referencePairs: 0, medianDays: null, rangeDays: null, regressionDays: null });
+  });
+
+  emulatorTest('pending account deletion excludes a reference subject until deletion is cancelled', async () => {
+    const tenantId = `tenant-${randomUUID()}`; await seed(tenantId);
+    const tenant = db.doc(`tenants/${tenantId}`);
+    for (let index = 0; index < 5; index++) {
+      const personId = `deletion-person-${index}`, deviceId = `deletion-device-${index}`, uid = `deletion-uid-${tenantId}-${index}`;
+      await tenant.collection('people').doc(personId).set({ tenant_id: tenantId, person_id: personId, status: 'active' });
+      await tenant.collection('devices').doc(deviceId).set({ tenant_id: tenantId, device_id: deviceId, status: 'active' });
+      await tenant.collection('memberships').doc(uid).set({ tenant_id: tenantId, firebase_uid: uid, person_id: personId, roles: ['beneficiary'], status: 'active', valid_from: Timestamp.fromMillis(Date.now() - 60_000) });
+      await tenant.collection('deviceAssignments').doc(`deletion-assignment-${index}`).set({ tenant_id: tenantId, assignment_id: `deletion-assignment-${index}`, person_id: personId, device_id: deviceId, status: 'active', valid_from: Timestamp.fromMillis(Date.now() - 60_000) });
+      for (let visit = 0; visit < 3; visit++) {
+        const repair = tenant.collection('repairs').doc(`deletion-repair-${index}-${visit}`);
+        await repair.set({ tenant_id: tenantId, repair_id: repair.id, device_id: deviceId, status: 'completed', source_quality: 'verified', occurred_at: Timestamp.fromMillis(Date.parse('2024-01-01T00:00:00Z') + visit * 30 * 86_400_000) });
+        await repair.collection('items').doc('item-1').set({ tenant_id: tenantId, repair_id: repair.id, repair_item_id: 'item-1', source_quality: 'verified', category_code: 'wheel_tire', action_code: 'replace', quantity: 1 });
+      }
+    }
+    const deletion = db.doc(`accountDeletionRequests/deletion-uid-${tenantId}-0`);
+    await deletion.set({ firebase_uid: `deletion-uid-${tenantId}-0`, state: 'pending', generation: 1 });
+    const store = new FirestoreProductProjectionStore(db);
+    const before = await store.getMobileSnapshot(actor(tenantId, ['beneficiary'], 'beneficiary-1', 'person-1'), { includeMaintenance: true });
+    if (!('device' in before)) throw new Error('expected beneficiary projection');
+    expect(before.device.maintenance?.parts.find((part) => part.component === 'wheel_tire')).toMatchObject({ referenceDevices: 0, referencePairs: 0, medianDays: null });
+    await deletion.update({ state: 'cancelled' });
+    const after = await store.getMobileSnapshot(actor(tenantId, ['beneficiary'], 'beneficiary-1', 'person-1'), { includeMaintenance: true });
+    if (!('device' in after)) throw new Error('expected beneficiary projection');
+    expect(after.device.maintenance?.parts.find((part) => part.component === 'wheel_tire')).toMatchObject({ referenceDevices: 5, referencePairs: 10, medianDays: 30 });
+  });
+
   emulatorTest('beneficiary receives own product DTO without PII, UID, or raw GPS', async () => {
     const tenantId = `tenant-${randomUUID()}`; await seed(tenantId);
     const store = new FirestoreProductProjectionStore(db);
     const snapshot = await store.getMobileSnapshot(actor(tenantId, ['beneficiary'], 'beneficiary-1', 'person-1'));
     if (!('device' in snapshot)) throw new Error('expected beneficiary projection');
+    expect(snapshot.commandScope).toEqual({ beneficiaryId: 'person-1', deviceId: 'device-1' });
     expect(snapshot.repairRequest).toMatchObject({ id: 'work-1', title: 'SENSITIVE-RAW-ISSUE', status: 'assigned' });
     expect(snapshot.device).toMatchObject({ id: 'device-1', registrationNumber: 'MOB-1' });
+    expect(snapshot.device).not.toHaveProperty('maintenance');
     expect(snapshot.device.timeline).toEqual(expect.arrayContaining([expect.objectContaining({ title: '수리를 완료했어요', detail: '브레이크 조정 · 수리 항목 1개' })]));
     expect(snapshot.device.timeline[0]).toMatchObject({ title: '수리를 완료했어요', detail: '브레이크 수리 · 수리 항목 1개', tone: 'teal' });
     expect(snapshot.subsidy).toMatchObject({ used: 180000, total: 300000 });
     const serialized = JSON.stringify(snapshot);
     for (const sentinel of ['SENSITIVE-NAME', 'SENSITIVE-PHONE', 'SENSITIVE-ADDRESS', 'SENSITIVE-STORAGE', 'SENSITIVE-RAW-GPS', 'SENSITIVE-COMPLETED-ISSUE', 'SENSITIVE-REPAIRER-UID', 'SENSITIVE-ITEM-TEXT', 'repairer_firebase_uid']) expect(serialized).not.toContain(sentinel);
+  });
+
+  emulatorTest('own and assigned person display names are shown while unassigned and private legal names remain hidden', async () => {
+    const tenantId = `tenant-${randomUUID()}`; await seed(tenantId);
+    const tenant = db.doc(`tenants/${tenantId}`);
+    await tenant.collection('people').doc('person-1').update({ display_name: '김정자 님' });
+    await tenant.collection('people').doc('person-assigned').set({ tenant_id: tenantId, person_id: 'person-assigned', display_name: '이영숙', public_code: 'C-1077', status: 'active' });
+    await tenant.collection('people').doc('person-unassigned').set({ tenant_id: tenantId, person_id: 'person-unassigned', display_name: 'PRIVATE-UNASSIGNED-NAME', status: 'active' });
+    await tenant.collection('privatePeople').doc('person-assigned').set({ tenant_id: tenantId, person_id: 'person-assigned', legal_name: 'PRIVATE-ASSIGNED-LEGAL-NAME', phone_e164: 'PRIVATE-ASSIGNED-PHONE' });
+    await tenant.collection('devices').doc('device-assigned').set({ tenant_id: tenantId, device_id: 'device-assigned', public_code: 'MR-2311', manufacturer: '케어라이드', model_name: 'S-4', status: 'active' });
+    await tenant.collection('repairWorkOrders').doc('assigned-name-job').set({ tenant_id: tenantId, work_order_id: 'assigned-name-job', requester_person_id: 'person-assigned', device_id: 'device-assigned', issue_summary: '배터리 교체 상담', issue_category_label: '배터리', status: 'scheduled', repairer_firebase_uid: 'repairer-1', revision: 1, created_at: Timestamp.now(), updated_at: Timestamp.now() });
+    await tenant.collection('repairWorkOrders').doc('unassigned-name-job').set({ tenant_id: tenantId, work_order_id: 'unassigned-name-job', requester_person_id: 'person-unassigned', device_id: 'device-assigned', issue_summary: 'PRIVATE-UNASSIGNED-ISSUE', status: 'assigned', repairer_firebase_uid: 'another-repairer', revision: 1, created_at: Timestamp.now(), updated_at: Timestamp.now() });
+    const store = new FirestoreProductProjectionStore(db);
+    const beneficiary = await store.getMobileSnapshot(actor(tenantId, ['beneficiary'], 'beneficiary-1', 'person-1'));
+    expect(beneficiary.roleSession.displayName).toBe('김정자 님');
+    const repairer = await store.getMobileSnapshot(actor(tenantId, ['repairer'], 'repairer-1'));
+    if (!('repairJobs' in repairer)) throw new Error('expected repairer projection');
+    expect(repairer.repairJobs.map((job) => job.customerLabel)).toEqual(expect.arrayContaining(['김정자 님', '이영숙']));
+    expect(repairer.repairJobs).toHaveLength(2);
+    for (const sentinel of ['PRIVATE-UNASSIGNED', 'PRIVATE-ASSIGNED', 'SENSITIVE-NAME', 'SENSITIVE-PHONE', 'SENSITIVE-ADDRESS']) expect(JSON.stringify([beneficiary, repairer])).not.toContain(sentinel);
   });
 
   emulatorTest('repairer receives only its assigned job and no subsidy detail', async () => {
@@ -59,7 +176,7 @@ describe('Firestore purpose-limited projection adapter', () => {
     expect(snapshot.repairJobs).toHaveLength(1);
     expect(snapshot.repairJobs[0]?.id).toBe('work-1');
     expect(snapshot.repairJobs[0]).toEqual({
-      id: 'work-1', revision: 3, status: 'assigned', customerLabel: '이용자 C-1042',
+      id: 'work-1', revision: 3, status: 'assigned', customerLabel: '이용자',
       device: { publicCode: 'MOB-1', model: '나래 EV-2' }, issue: '브레이크',
       scheduledAt: null, scheduleLabel: '일정 협의 필요', priority: 'scheduled',
       billedAmountKrw: null, submittedAt: null, workItems: [], allowedActions: ['schedule'],

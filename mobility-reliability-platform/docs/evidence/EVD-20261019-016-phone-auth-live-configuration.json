@@ -1,0 +1,54 @@
+{
+  "date": "2026-10-19",
+  "appAppleId": "6818762810",
+  "bundleId": "com.jaemani.surisurimasuri",
+  "installedBuildReportedByOwner": "1.0.0 (7)",
+  "reportedFailure": "Firebase 계정을 확인하고 있어요… remains after verification code entry",
+  "ownerAuthReadOnlyProbe": {
+    "accountExists": true,
+    "disabled": false,
+    "lastSignIn": "2026-10-19T12:59:04Z",
+    "lastRefresh": "2026-10-19T12:59:04Z",
+    "meaning": "Server accepted phone sign-in; does not prove the client completed initialization, App Check or product-data loading.",
+    "accountMutated": false
+  },
+  "appCheck": {
+    "method": "Authenticated owner Firebase Console > App Check > Apps > exact iOS bundle details",
+    "observedStatus": "Not registered / Unregistered",
+    "providerPanel": "App Attest Team ID empty; default TTL 1 hour",
+    "earlierServiceAccountConfigRead403": "Permission denied is not evidence of missing configuration. The missing registration was subsequently observed in the owner Console UI.",
+    "saveClicked": false,
+    "actionTimeConfirmationRequested": true,
+    "debugProviderRegistered": false,
+    "verificationBypassed": false
+  },
+  "testPhones": {
+    "readOnlyExistingCount": 10,
+    "capacity": 10,
+    "existingEnabledAuthAccounts": 10,
+    "knownReviewerFixtureOwnership": false,
+    "userRequestedExistingCredentials": true,
+    "delivery": "Git-ignored local private file restricted to mode 0600; no codes in this evidence.",
+    "authAccountsOrMappingsChanged": false,
+    "notAdministratorAccounts": true
+  },
+  "firestoreRules": {
+    "reviewedSource": "../../release/firestore.server-projections-only.rules",
+    "localEmulatorTestsPassed": 22,
+    "cliDeployment": "Failed before deployment: Rules compile API HTTP 403 using the existing service account.",
+    "consoleEditor": "Reviewed minimal policy entered as unpublished draft; Publish not clicked.",
+    "actionTimeConfirmationRequested": true,
+    "livePolicyChanged": false,
+    "legacySecurityIncidentStillOpen": true
+  },
+  "nativeFix": {
+    "sourceReproduction": "RNFirebase Auth replaces the User wrapper during same-UID token/confirmation events; strict object-identity guards can silently abandon initialization in checking state.",
+    "regressionEvidence": "EVD-20261019-015 (agent preparing)",
+    "physicalRetestCompleted": false
+  },
+  "limitations": [
+    "Cloud Logging read attempted using the existing service account returned HTTP 403; no device boundary trace was obtained.",
+    "Neither a successful Auth record nor passing mocked tests establishes successful native App Attest or real GPS ingestion.",
+    "No App Review submission, phone permission grant, location collection, account deletion or live database record mutation occurred in these checks."
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "date": "2026-10-19",
+  "scope": "Approved blue/navy logo palette applied to mobile and institution console; local source and browser verification only",
+  "sourceVisualTruth": "apps/mobile/assets/icon.png plus preserved before UI screenshots",
+  "tokens": "packages/design-tokens/tokens.json",
+  "primary": "#146BC0",
+  "brandBlue": "#2080E0",
+  "brandNavy": "#183048",
+  "sharedSource": true,
+  "generatedCssDriftGuard": true,
+  "verification": {
+    "tokenTestsPassed": 16,
+    "designatedTextContrastPairsAtLeast4_5": 13,
+    "mobileUnitTestsPassed": 388,
+    "consoleUnitTestsPassed": 79,
+    "mobileTypecheck": "passed",
+    "consoleTypecheck": "passed",
+    "playwrightFinalRun": {"passed": 14, "skipped": 2, "snapshotUpdateEnabled": false},
+    "capturePageErrors": 0,
+    "mobileAndConsoleComputedPrimary": "rgb(20, 107, 192)",
+    "consoleFirebaseProductionBuild": "passed; approximately872KB JS chunk warning remains; no deployment",
+    "visualReport": "../../design-qa.md",
+    "screenshots": "artifacts/design-system-20261019/",
+    "captureManifest": "artifacts/design-system-20261019/capture.json"
+  },
+  "fixtureEvidence": "./EVD-20261019-018-isolated-reviewer-fixture.json",
+  "native": {
+    "intendedBuild": 8,
+    "archive": "Earlier CLI attempts failed exit65 with ExpoModulesJSI.framework errSecInternalComponent. After owner unlocked Mac, Xcode GUI archive of1.0.0(8) completed and uploaded for internal TestFlight at23:12KST. See EVD020 for actual artifact and upload evidence.",
+    "resultBundle": "/tmp/surisuri-blue-build8.9rjF0t/result.xcresult",
+    "uiObservation": "Earlier cgWindowNotFound resolved after owner unlocked Mac. No keychain ACL/security changes made.",
+    "uploaded": true,
+    "uploadEvidence": "./EVD-20261019-020-internal-build8.json",
+    "actualPhoneAuthRecoveryProven": false,
+    "actualGpsProven": false
+  },
+  "publicReview": "held at owner request",
+  "notClaimed": ["Full design-system completion", "Native screenshot or device proof", "Real GPS collection", "Mock data being production data", "App Store submission or launch"],
+  "update": "../product-updates/UPD-20261019-19-logo-palette.json"
+}

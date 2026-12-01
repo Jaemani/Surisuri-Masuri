@@ -1,0 +1,34 @@
+{
+  "id": "EVD-20261022-006",
+  "date": "2026-10-22",
+  "title": "Reproduced remaining GPS503 and repaired exact review assignment",
+  "observed": {
+    "logs": "Owner Cloud Logging shows app10 POST /v1/telemetry/batches503 at09:06:51,09:12:19 and09:16:56KST. Trip start/end succeed. No claim that phone GPS itself failed.",
+    "runtimeConfig": "Revision surisuri-telemetry-gateway-00002-46j uses expected soo-ri project, raw bucket, iOS allowlist and runtime service account.",
+    "runtimeTransactionProbe": "beginTransaction200, batchGet200, rollback200; no writes",
+    "latestTripCheck": "Six review-tenant trips; latest ended09:16:57KST; ingest receipts0/raw objects0 at last check."
+  },
+  "reproduction": {
+    "command": "Opt-in TestLiveReadonlyAuthorizationDiagnostic in Go Docker runtime, existing runtime-SA impersonation, actual review trip metadata, intentional transaction rollback",
+    "before": "LoadAuthorization passes but EvaluateSnapshot fails ErrSnapshotUnavailable. assignment_type is absent.",
+    "counterfactual": "Changing only in-memory AssignmentType to primary_user makes the same EvaluateSnapshot pass; no database writes or fabricated coordinates",
+    "reason": "Fixture provisioner omitted canonical assignment_type. Domain trip start accepted this document; gateway rejects unknown/missing assignment types and maps malformed trusted snapshot to503."
+  },
+  "applied": {
+    "scope": "Exactly one existing owned review-fixture assignment document",
+    "change": "Added assignment_type=primary_user after checking tenant/person/device/assignment identity and all fixture exclusion tags",
+    "writes": 1,
+    "unchanged": "Existing person/device/UID links, state, timestamps, operating institution data, Auth, IAM, rules and GPS consent",
+    "after": "Independent live read-only Go LoadAuthorization and EvaluateSnapshot both pass; repair script rerun reports alreadyCorrect and writes0"
+  },
+  "sourceOnly": ["Both review fixture generators include canonical relationship type", "Domain start rejects unsupported/missing assignment type before recording starts; not yet deployed", "Previously added local-save/queued/empty coordinate wording and upload retries still require a new native build"],
+  "tests": {
+    "fixtureRedGreen": "New required-type expectation failed undefined versus primary_user before correction; all8 tests pass after",
+    "emulatorRedGreen": "Invalid assignment type unexpectedly created a trip before guard; all19 targeted Firestore/consent emulator tests pass after",
+    "enrichmentNodeTests": 6,
+    "domainTypecheck": "pass",
+    "liveReadonlyGo": "pass after exact fixture correction"
+  },
+  "notComplete": "Owner asked to reopen existing app once without deleting/logging out/walking. Real pending-coordinate upload, durable raw object and receipt must still be verified; not resolved solely from authorization probe.",
+  "related": ["./EVD-20261022-005-gps-ingest-permissions.json", "../incidents/INC-20261022-01-gps-ingest-unavailable.json", "../product-updates/UPD-20261022-06-gps-assignment-contract.json"]
+}

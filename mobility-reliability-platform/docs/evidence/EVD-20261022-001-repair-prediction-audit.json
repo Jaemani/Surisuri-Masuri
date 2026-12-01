@@ -1,0 +1,332 @@
+{
+  "version": "repair-prediction-audit.v1",
+  "asOfDate": "2026-10-22",
+  "sourceSemantics": "existing_Firebase_repair_records_not_independently_field_verified",
+  "records": 134,
+  "devices": 21,
+  "accidentMarkedRepairs": 26,
+  "dateRange": [
+    "2021-02-19T00:00:00.000Z",
+    "2025-04-21T00:00:00.000Z"
+  ],
+  "daysSinceLatestRecord": 549,
+  "historyAvailabilityNotPredictionEligibility": {
+    "deviceComponentSlots": 126,
+    "withRecordedHistory": 69,
+    "withAtLeastTwoRecords": 45,
+    "withOneRecord": 24,
+    "withoutRecordedHistory": 57
+  },
+  "recordsByYear": {
+    "2021": 5,
+    "2022": 8,
+    "2023": 9,
+    "2024": 104,
+    "2025": 8
+  },
+  "recordsJanuaryThroughMay2024": 99,
+  "recordedAtEqualsOccurredAt": 134,
+  "lateRecordedRowsExcluded": 0,
+  "sourceExclusions": {
+    "unknown_category": 1,
+    "invalid_date": 1
+  },
+  "pairExclusions": {
+    "sameTimestampPairsExcluded": 0,
+    "terminalEventsNotLabeledNegative": 69
+  },
+  "componentStatistics": {
+    "battery": {
+      "records": 4,
+      "devices": 4,
+      "recurrencePairs": 0,
+      "recurrenceDevices": 0,
+      "observedIntervalMedianDays": null,
+      "observedIntervalQ1Q3Days": null,
+      "notLifetimeOrFailureProbability": true
+    },
+    "brakes": {
+      "records": 23,
+      "devices": 11,
+      "recurrencePairs": 12,
+      "recurrenceDevices": 6,
+      "observedIntervalMedianDays": 28.147,
+      "observedIntervalQ1Q3Days": [
+        18.165,
+        47.151
+      ],
+      "notLifetimeOrFailureProbability": true
+    },
+    "controls": {
+      "records": 15,
+      "devices": 6,
+      "recurrencePairs": 9,
+      "recurrenceDevices": 5,
+      "observedIntervalMedianDays": 26.915,
+      "observedIntervalQ1Q3Days": [
+        21.745,
+        57.747
+      ],
+      "notLifetimeOrFailureProbability": true
+    },
+    "wheel_tire": {
+      "records": 47,
+      "devices": 17,
+      "recurrencePairs": 30,
+      "recurrenceDevices": 13,
+      "observedIntervalMedianDays": 43.172,
+      "observedIntervalQ1Q3Days": [
+        23.953,
+        61.504
+      ],
+      "notLifetimeOrFailureProbability": true
+    },
+    "seat_frame": {
+      "records": 25,
+      "devices": 11,
+      "recurrencePairs": 14,
+      "recurrenceDevices": 7,
+      "observedIntervalMedianDays": 37.293,
+      "observedIntervalQ1Q3Days": [
+        21.342,
+        54.485
+      ],
+      "notLifetimeOrFailureProbability": true
+    },
+    "other": {
+      "records": 48,
+      "devices": 20,
+      "recurrencePairs": 28,
+      "recurrenceDevices": 14,
+      "observedIntervalMedianDays": 55.614,
+      "observedIntervalQ1Q3Days": [
+        15.552,
+        110.948
+      ],
+      "notLifetimeOrFailureProbability": true
+    }
+  },
+  "originalFrozenHoldout": {
+    "cutoff": "2024-04-01T00:00:00.000Z",
+    "trainPairs": 33,
+    "trainDevices": 8,
+    "pairs": 7,
+    "devices": 3,
+    "unsupportedComponentPairs": 0,
+    "metrics": {
+      "ridge": {
+        "maeDays": 12.77,
+        "deviceMacroMaeDays": 13.262,
+        "medianAbsoluteErrorDays": 14.461,
+        "within30DaysCount": 7,
+        "leaveOneDeviceOutMaeRangeDays": [
+          11.725,
+          14.984
+        ]
+      },
+      "pooled_median": {
+        "maeDays": 17.489,
+        "deviceMacroMaeDays": 18.018,
+        "medianAbsoluteErrorDays": 19.717,
+        "within30DaysCount": 7,
+        "leaveOneDeviceOutMaeRangeDays": [
+          15.539,
+          19.871
+        ]
+      },
+      "component_median": {
+        "maeDays": 21.077,
+        "deviceMacroMaeDays": 21.317,
+        "medianAbsoluteErrorDays": 20.906,
+        "within30DaysCount": 6,
+        "leaveOneDeviceOutMaeRangeDays": [
+          18.596,
+          22.695
+        ]
+      },
+      "previous_interval": {
+        "maeDays": 28.519,
+        "deviceMacroMaeDays": 30.253,
+        "medianAbsoluteErrorDays": 20.906,
+        "within30DaysCount": 5,
+        "leaveOneDeviceOutMaeRangeDays": [
+          15.678,
+          36.322
+        ]
+      }
+    }
+  },
+  "exploratoryForwardEvaluation": {
+    "knownDeviceHistoryAllowed": {
+      "pairs": 45,
+      "devices": 10,
+      "unsupportedComponentPairs": 0,
+      "metrics": {
+        "ridge": {
+          "maeDays": 24.134,
+          "deviceMacroMaeDays": 22.118,
+          "medianAbsoluteErrorDays": 18.932,
+          "within30DaysCount": 31,
+          "leaveOneDeviceOutMaeRangeDays": [
+            21.361,
+            25.608
+          ]
+        },
+        "pooled_median": {
+          "maeDays": 23.412,
+          "deviceMacroMaeDays": 22.028,
+          "medianAbsoluteErrorDays": 20.746,
+          "within30DaysCount": 35,
+          "leaveOneDeviceOutMaeRangeDays": [
+            20.851,
+            24.481
+          ]
+        },
+        "component_median": {
+          "maeDays": 26.291,
+          "deviceMacroMaeDays": 25.334,
+          "medianAbsoluteErrorDays": 24.445,
+          "within30DaysCount": 28,
+          "leaveOneDeviceOutMaeRangeDays": [
+            24.332,
+            28.025
+          ]
+        },
+        "previous_interval": {
+          "maeDays": 32.415,
+          "deviceMacroMaeDays": 31.606,
+          "medianAbsoluteErrorDays": 21.808,
+          "within30DaysCount": 26,
+          "leaveOneDeviceOutMaeRangeDays": [
+            27.043,
+            35.735
+          ]
+        }
+      }
+    },
+    "excludeTargetDeviceFromTraining": {
+      "pairs": 45,
+      "devices": 10,
+      "unsupportedComponentPairs": 0,
+      "metrics": {
+        "ridge": {
+          "maeDays": 25.698,
+          "deviceMacroMaeDays": 23.335,
+          "medianAbsoluteErrorDays": 25.639,
+          "within30DaysCount": 30,
+          "leaveOneDeviceOutMaeRangeDays": [
+            21.698,
+            27.498
+          ]
+        },
+        "pooled_median": {
+          "maeDays": 23.756,
+          "deviceMacroMaeDays": 22.392,
+          "medianAbsoluteErrorDays": 20.746,
+          "within30DaysCount": 35,
+          "leaveOneDeviceOutMaeRangeDays": [
+            20.872,
+            24.847
+          ]
+        },
+        "component_median": {
+          "maeDays": 30.802,
+          "deviceMacroMaeDays": 30.966,
+          "medianAbsoluteErrorDays": 25.053,
+          "within30DaysCount": 27,
+          "leaveOneDeviceOutMaeRangeDays": [
+            28.225,
+            32.787
+          ]
+        },
+        "previous_interval": {
+          "maeDays": 32.415,
+          "deviceMacroMaeDays": 31.606,
+          "medianAbsoluteErrorDays": 21.808,
+          "within30DaysCount": 26,
+          "leaveOneDeviceOutMaeRangeDays": [
+            27.043,
+            35.735
+          ]
+        }
+      }
+    },
+    "notUntouchedHoldout": true,
+    "minimumTrainingPairs": 20,
+    "minimumTrainingDevices": 3
+  },
+  "sameTimestampMergeSensitivity": {
+    "mergedRecords": 132,
+    "removedRows": 2,
+    "pairExclusions": {
+      "sameTimestampPairsExcluded": 0,
+      "terminalEventsNotLabeledNegative": 69
+    },
+    "trainPairs": 33,
+    "pairs": 7,
+    "devices": 3,
+    "unsupportedComponentPairs": 0,
+    "metrics": {
+      "ridge": {
+        "maeDays": 12.77,
+        "deviceMacroMaeDays": 13.262,
+        "medianAbsoluteErrorDays": 14.461,
+        "within30DaysCount": 7,
+        "leaveOneDeviceOutMaeRangeDays": [
+          11.725,
+          14.984
+        ]
+      },
+      "pooled_median": {
+        "maeDays": 17.489,
+        "deviceMacroMaeDays": 18.018,
+        "medianAbsoluteErrorDays": 19.717,
+        "within30DaysCount": 7,
+        "leaveOneDeviceOutMaeRangeDays": [
+          15.539,
+          19.871
+        ]
+      },
+      "component_median": {
+        "maeDays": 21.077,
+        "deviceMacroMaeDays": 21.317,
+        "medianAbsoluteErrorDays": 20.906,
+        "within30DaysCount": 6,
+        "leaveOneDeviceOutMaeRangeDays": [
+          18.596,
+          22.695
+        ]
+      },
+      "previous_interval": {
+        "maeDays": 28.519,
+        "deviceMacroMaeDays": 30.253,
+        "medianAbsoluteErrorDays": 20.906,
+        "within30DaysCount": 5,
+        "leaveOneDeviceOutMaeRangeDays": [
+          15.678,
+          36.322
+        ]
+      }
+    }
+  },
+  "scope": {
+    "productionDeployment": false,
+    "individualPredictionsPublished": false,
+    "newIndependentValidation": false,
+    "calibratedPredictionIntervalAvailable": false,
+    "gpsFeaturesUsed": false,
+    "seasonalCausalEffectEstimated": false
+  },
+  "datasetSha256": "fcca04571746290c4d1e0e5b2d6a1a3b8615d123a873868718abc3ce36e26f25",
+  "verification": {
+    "existingModelUnitTests": 7,
+    "auditUnitTests": 7,
+    "firebaseWrites": 0,
+    "sourceDatasetModified": false
+  },
+  "links": [
+    "../reports/FINAL_PRESENTATION_PREDICTION_PLAN_2026-10-22.md",
+    "../reports/REPAIR_PREDICTION_METHOD_REVIEW_2026-10-22.md"
+  ],
+  "reproduce": "rtk proxy python3.12 services/ml/src/mobility_ml/repair_prediction_audit.py data/private/existing-repairs/dataset.json --as-of 2026-10-22"
+}

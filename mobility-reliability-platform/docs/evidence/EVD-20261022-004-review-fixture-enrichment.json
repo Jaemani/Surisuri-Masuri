@@ -1,0 +1,145 @@
+{
+  "id": "EVD-20261022-004",
+  "date": "2026-10-22",
+  "scope": "Owner-authorized realistic fictional names and repair histories in existing isolated Firebase review accounts",
+  "tenant": "019a0180-1a10-7ef1-8e01-000000000001",
+  "changes": {
+    "metadataDocumentsUpdated": 6,
+    "createOnlyDocumentsAdded": 32,
+    "beneficiaryName": "김정자",
+    "repairerName": "박민수",
+    "additionalAssignedCustomerNames": [
+      "이영숙",
+      "최성호"
+    ],
+    "device": "나래 모빌리티 M-22 / MR-2208",
+    "station": "따뜻한바퀴 수리센터",
+    "institution": "성동구장애인종합복지관",
+    "historicalRepairs": 8,
+    "linkedCompletedWorkOrders": 8,
+    "nestedRepairItems": 8,
+    "additionalPeopleDevicesAssignmentsAndActiveJobs": 8,
+    "currentOriginalWorkOrderReset": false,
+    "authWrites": 0,
+    "operationalTenantWrites": 0,
+    "credentialsChanged": false
+  },
+  "fixtureSemantics": "Names, historical dates, completed repair states and jobs are intentional fictional test content. verified quality is the fixture's completed/verified state, not evidence of real repairs. Every new document retains fixture_owner=app-review-v1, scopeTest=reviewer, exclude_from_model=true, exclude_from_operations=true, source=app_review_fixture.",
+  "verified": {
+    "liveFirestoreReadUsingCurrentServerProjectionSource": true,
+    "beneficiaryNameAndDevice": true,
+    "visibleRecentVerifiedTimelineEntries": 4,
+    "ownMaintenanceHistoryRecords": 8,
+    "repairerOwnName": true,
+    "repairerAssignedJobCount": 3,
+    "repairerJobStates": [
+      "assigned",
+      "scheduled",
+      "in_progress"
+    ],
+    "referenceModelPairs": 0,
+    "fixtureRegressionOutputs": "null; no synthetic result forced into statistical model",
+    "idempotentRepeatCreates": 0,
+    "idempotentRepeatUpdates": 0,
+    "fixtureGuardTests": 6,
+    "fixtureProjectionTests": 8,
+    "domainEmulatorTests": 35,
+    "domainEmulatorFiles": 3,
+    "nativeOrHttpAppCheckEndToEnd": false
+  },
+  "realOwnerReadOnlyCheck": {
+    "tenant": "01a03b5d-d400-76ea-a478-7c676b7ca817",
+    "enabledAuthAndActiveBeneficiaryMembership": true,
+    "ownPersonExistsAndActive": true,
+    "ownDeviceAssignmentCount": 0,
+    "result": "DEVICE_ASSIGNMENT_NOT_FOUND",
+    "maintenanceSnapshotReached": false,
+    "interpretation": "The owner's real account has no canonical device assignment. This read-only check does not establish a successful real-data prediction response. No operational assignment or record was created to make it pass.",
+    "writes": 0,
+    "identityOrRawPersonalDataLogged": false
+  },
+  "scripts": [
+    "scripts/enrich-review-fixtures.mjs",
+    "scripts/enrich-review-fixtures.test.mjs",
+    "scripts/verify-review-enrichment.mjs",
+    "scripts/verify-live-maintenance.mjs"
+  ],
+  "backup": "[비공개]",
+  "limitations": "Projection-source execution against live Firestore validates data contracts and scope, not deployed HTTP/Auth/AppCheck or physical iPhone behavior. Deployment and native checks are tracked separately.",
+  "existingInstitutionAggregateReadOnlyCheck": {
+    "readOnly": true,
+    "authSignIns": 0,
+    "subjectIdentitiesLogged": false,
+    "sourceProjectionOnly": true,
+    "activeAssignedBeneficiaries": 30,
+    "activePeople": 32,
+    "activeDevices": 32,
+    "activeBeneficiaryMemberships": 31,
+    "uniqueAssignedCandidates": 30,
+    "projectionAttempted": true,
+    "projectionSucceeded": true,
+    "ownComponentHistoryCount": 0,
+    "referenceStatus": "available",
+    "dataThroughPresent": true,
+    "parts": [
+      {
+        "component": "wheel_tire",
+        "ownHistoryCount": 0,
+        "referencePairs": 30,
+        "referenceDevices": 13,
+        "medianDays": 43.2,
+        "regressionAvailable": false
+      },
+      {
+        "component": "brakes",
+        "ownHistoryCount": 0,
+        "referencePairs": 12,
+        "referenceDevices": 6,
+        "medianDays": 28.1,
+        "regressionAvailable": false
+      },
+      {
+        "component": "battery",
+        "ownHistoryCount": 0,
+        "referencePairs": 0,
+        "referenceDevices": 0,
+        "medianDays": null,
+        "regressionAvailable": false
+      },
+      {
+        "component": "controls",
+        "ownHistoryCount": 0,
+        "referencePairs": 0,
+        "referenceDevices": 0,
+        "medianDays": null,
+        "regressionAvailable": false
+      },
+      {
+        "component": "seat_frame",
+        "ownHistoryCount": 0,
+        "referencePairs": 14,
+        "referenceDevices": 7,
+        "medianDays": 37.3,
+        "regressionAvailable": false
+      },
+      {
+        "component": "other",
+        "ownHistoryCount": 0,
+        "referencePairs": 0,
+        "referenceDevices": 0,
+        "medianDays": null,
+        "regressionAvailable": false
+      }
+    ],
+    "tenant": "01a03b5d-d400-76ea-a478-7c676b7ca817",
+    "selection": "One existing active beneficiary with an active person, exactly one active assigned device, and no pending deletion; no Auth sign-in or identity impersonation.",
+    "interpretation": "Reference aggregation succeeds against existing operational-institution records. The selected subject has no own component repair history, so personalized regression values remain absent. This does not establish model accuracy, native AppCheck, or a deployed HTTP round trip."
+  },
+  "testCommands": {
+    "fixtureProjection": "rtk proxy services/domain-command/node_modules/.bin/vitest run --root . scripts/provision-review-fixtures.test.mjs",
+    "enrichmentGuards": "rtk proxy node --test scripts/enrich-review-fixtures.test.mjs",
+    "domainEmulator": "rtk proxy env FIRESTORE_EMULATOR_HOST=127.0.0.1:18080 GCLOUD_PROJECT=demo-domain-command services/domain-command/node_modules/.bin/vitest run --root services/domain-command test/firestore-emulator.test.ts test/projection-emulator.test.ts test/device-state-projection-emulator.test.ts",
+    "workingDirectory": "mobility-reliability-platform",
+    "note": "Fixture projection tests import TypeScript implementation and Vitest, so use the installed Vitest runner; plain node --test is not their supported runner."
+  }
+}

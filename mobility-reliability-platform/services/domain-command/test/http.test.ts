@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { createRepairRequestHandler, transitionRepairRequestHandler } from '../src/http.js';
+import { createRepairRequestHandler, endTelemetryTripHandler, registerAppInstallationHandler, startTelemetryTripHandler, transitionRepairRequestHandler } from '../src/http.js';
 import { bodyHash } from '../src/canonical.js';
 import { InMemoryCommandStore } from '../src/store.js';
 import type { ActorContext } from '../src/types.js';
@@ -18,6 +18,24 @@ function makeResponse() {
 }
 
 describe('HTTP trust boundary', () => {
+  test('registers an installation and starts/ends a beneficiary telemetry trip', async () => {
+    const store = new InMemoryCommandStore();
+    const beneficiary: ActorContext = { uid: 'beneficiary-1', tenantId: 'tenant-a', roles: ['beneficiary'], personId: 'person-1', appId: 'app-a' };
+    store.seedTelemetryTripPrerequisites({ tenantId: 'tenant-a', personId: 'person-1', deviceId: 'device-1', deviceAssignmentId: 'assignment-1', installationId: 'installation-1', installationUid: beneficiary.uid, appId: 'app-a', consentRevisionId: 'consent-1' });
+    const resolveActor = async () => beneficiary;
+    const headers = (key: string) => ({ authorization: 'Bearer token', 'x-firebase-appcheck': 'app-check', 'idempotency-key': key });
+    const registration = makeResponse();
+    await registerAppInstallationHandler({ method: 'POST', headers: headers('register-001'), body: { tenantId: 'tenant-a', installationId: 'installation-1' } }, registration.response, { store, resolveActor });
+    expect(registration.result.statusCode).toBe(201);
+    const started = makeResponse();
+    await startTelemetryTripHandler({ method: 'POST', headers: headers('trip-start-001'), body: { tenantId: 'tenant-a', deviceId: 'device-1', clientSessionId: 'session-1', installationId: 'installation-1', consentRevisionId: 'consent-1', captureMode: 'foreground' } }, started.response, { store, resolveActor });
+    expect(started.result).toMatchObject({ statusCode: 201, payload: { commandType: 'start_telemetry_trip', tenantId: 'tenant-a', deviceId: 'device-1', installationId: 'installation-1', consentRevisionId: 'consent-1', status: 'recording' } });
+    const tripId = (started.result.payload as { tripId: string }).tripId;
+    const ended = makeResponse();
+    await endTelemetryTripHandler({ method: 'POST', headers: headers('trip-end-001'), body: { tenantId: 'tenant-a', tripId, clientSessionId: 'session-1' } }, ended.response, { store, resolveActor });
+    expect(ended.result).toMatchObject({ statusCode: 200, payload: { commandType: 'end_telemetry_trip', tripId, status: 'ended' } });
+  });
+
   test('requires ID token, App Check, and idempotency key before command execution', async () => {
     const { response, result } = makeResponse();
     const store = new InMemoryCommandStore();

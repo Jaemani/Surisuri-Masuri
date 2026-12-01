@@ -1,5 +1,16 @@
 # ML service
 
+## 기존 수리 기록 회귀 감사 (2026-10-22)
+
+`src/mobility_ml/repair_prediction_audit.py`는 기존 비공개 JSON을 읽어 Ridge와 전체 중앙값·부위 중앙값·직전 간격을 비교한다. 표준 라이브러리만 사용하며 원본·모델을 변경하거나 네트워크에 접근하지 않는다. 출력은 식별자 없는 집계다. 아래 합성 실험과 구별한다.
+
+```bash
+rtk proxy python3.12 services/ml/src/mobility_ml/repair_prediction_audit.py data/private/existing-repairs/dataset.json --as-of 2026-10-22
+rtk proxy python3.12 -m unittest discover -s services/ml/tests -p 'test*repair*.py'
+```
+
+모노레포 루트에서 실행한다. 출력은 다음에 동일 부위 수리가 기록된 사례의 조건부 간격 분석이며 현재 이용자의 고장 확률이나 권장 점검 주기가 아니다. [발표 계획과 결과](../../docs/reports/FINAL_PRESENTATION_PREDICTION_PLAN_2026-10-22.md), [실행 증거](../../docs/evidence/EVD-20261022-001-repair-prediction-audit.json).
+
 Python/PyTorch 기반 학습·평가 작업을 보관합니다. 현재 R07-A는 모델 학습이
 아니라 **합성 데이터셋의 재현성과 학습 경계**를 고정하는 단계입니다.
 

@@ -1,0 +1,32 @@
+{
+  "date": "2026-10-19",
+  "authorization": "Owner explicitly approved repository upload permission and GPS raw soft-delete removal.",
+  "registry": "Owner session granted existing firebase-adminsdk-fbsvc service account Artifact Registry Writer on ONLY us-central1/gcf-artifacts. Policy updated and image pushes succeeded. No Owner/project-wide role added.",
+  "storage": {
+    "bucket": "soo-ri-telemetry-raw",
+    "verifiedRetentionDurationSeconds": "0",
+    "scope": "Only this bucket policy changed; no objects/accounts deleted. Future deleted GPS objects lose soft-delete recovery. Earlier soft-deleted generations are not immediately purged by this change.",
+    "metadataProbe": "Active-object list HTTP200 empty at observation; softDeleted list HTTP400, NOT evidence of historical absence. No names or payloads output."
+  },
+  "gateway": {
+    "project": "soo-ri",
+    "region": "us-central1",
+    "service": "surisuri-telemetry-gateway",
+    "primaryUrl": "https://surisuri-telemetry-gateway-857380792687.us-central1.run.app",
+    "canonicalStatusUrl": "https://surisuri-telemetry-gateway-tdtcxsdpoa-uc.a.run.app",
+    "runtimeServiceAccount": "surisuri-telemetry-runtime@soo-ri.iam.gserviceaccount.com",
+    "revision": "surisuri-telemetry-gateway-00002-46j",
+    "trafficPercent": 100,
+    "imageDigest": "sha256:6f8937fa15d4b9900b778b3ab8edffb4369d70e85ab54b879b681698990111e7",
+    "limits": {"minInstances": 0, "maxInstances": 2, "cpu": 1, "memory": "512Mi", "concurrency": 40, "timeoutSeconds": 30},
+    "authentication": "Public transport only. Firebase ID token, App Check, approved app ID, tenant membership, installation, assignment, trip and consent checks remain mandatory; no bypass enabled.",
+    "liveChecks": {"GET /health": 200, "GET /ready": 200, "unauthenticated POST /v1/telemetry/batches": 401},
+    "regression": "Initial /healthz got Google frontend404; Google documents reserved z-ending paths. Added /health and /ready aliases, retained local compatibility. New test failed404 before fix; full go test ./... passed after fix; deployed and verified aliases live.",
+    "reference": "https://docs.cloud.google.com/run/docs/known-issues#reserved-url-paths"
+  },
+  "credentials": "Ignored mode-restricted task Docker directory used; no access token printed/embedded; generated credential file removed after pushes.",
+  "native": "Signed build6 and Apple upload recorded independently in EVD-20261019-003-native-build6-icon.json. Actual archive contains exact primary URL and approved compiled icon.",
+  "notVerified": ["Real iPhone authenticated ingestion/background/revocation", "Runtime authorization through a successful scoped ingestion transaction", "Automatic seven-day full-copy erasure", "Apple processing, build selection and App Review submission"],
+  "store": "Safari refresh redirected to login authResult=FAILED. Owner notified. No build selection/privacy publication claimed.",
+  "related": ["EVD-20261019-003-native-build6-icon.json", "EVD-20261019-004-local-export-erasure.json", "EVD-20261019-005-installation-privacy.json", "../product-updates/UPD-20261019-01-gateway-production.json"]
+}

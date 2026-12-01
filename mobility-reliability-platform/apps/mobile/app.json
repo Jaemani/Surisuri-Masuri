@@ -2,22 +2,37 @@
   "expo": {
     "name": "수리수리마수리",
     "slug": "mobility-reliability-dev",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
+      "appleTeamId": "JAZ95S4DTM",
+      "buildNumber": "12",
       "supportsTablet": true,
-      "bundleIdentifier": "com.jaemani.mobilityreliability.dev"
+      "bundleIdentifier": "com.jaemani.surisurimasuri",
+      "googleServicesFile": "./GoogleService-Info.plist",
+      "entitlements": {
+        "aps-environment": "production",
+        "com.apple.developer.devicecheck.appattest-environment": "production"
+      },
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "fetch",
+          "location",
+          "remote-notification"
+        ]
+      }
     },
     "android": {
       "allowBackup": false,
-      "package": "com.jaemani.mobilityreliability.dev",
+      "package": "com.jaemani.surisurimasuri",
+      "googleServicesFile": "./google-services.json",
       "permissions": [
         "android.permission.RECEIVE_BOOT_COMPLETED"
       ],
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#6177EF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -28,11 +43,32 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      [
+        "@react-native-firebase/app",
+        {
+          "ios": {
+            "disableSPM": true
+          }
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "static",
+            "usePrecompiledModules": false
+          }
+        }
+      ],
+    "@react-native-firebase/auth",
+    "@react-native-firebase/app-check",
+    "./plugins/withAppCheckBootstrap.cjs",
       "expo-sqlite",
       [
         "expo-camera",
         {
           "cameraPermission": "수리 전 기기 QR 공개코드를 확인하기 위해 카메라 권한이 필요합니다.",
+          "microphonePermission": false,
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
         }
@@ -40,8 +76,10 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "주행 중 이동 기록을 기기에 저장하기 위해 위치 권한이 필요합니다.",
+          "locationWhenInUsePermission": "사용자가 시작한 주행의 위치와 이동 경로를 기록하고, 동의한 소속 기관의 이동 분석을 위해 서버에 전송합니다.",
+          "locationAlwaysPermission": "화면이 꺼져도 사용자가 시작한 주행 기록을 이어가기 위해 백그라운드 위치 권한이 필요합니다.",
           "locationAlwaysAndWhenInUsePermission": "화면이 꺼져도 사용자가 시작한 주행 기록을 이어가기 위해 백그라운드 위치 권한이 필요합니다.",
+          "motionUsagePermission": "주행 기록에 사용하는 위치 SDK의 이동 상태 확인을 위해 동작 및 피트니스 정보 접근이 필요할 수 있습니다. 이 권한만으로 주행 기록이 자동으로 시작되지는 않습니다.",
           "isIosBackgroundLocationEnabled": true,
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true

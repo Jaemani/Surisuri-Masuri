@@ -1,5 +1,6 @@
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
+import tokens from '../../../../packages/design-tokens/tokens.json';
 
 export const BACKGROUND_LOCATION_TASK_NAME =
   'mobility-reliability.background-location.v1';
@@ -16,7 +17,7 @@ const BACKGROUND_LOCATION_OPTIONS: Location.LocationTaskOptions = {
   foregroundService: {
     notificationTitle: '이동 기록 중',
     notificationBody: '전동보장구 주행 데이터를 기기에 저장하고 있습니다.',
-    notificationColor: '#1B6956',
+    notificationColor: tokens.primary,
     killServiceOnDestroy: false,
   },
 };

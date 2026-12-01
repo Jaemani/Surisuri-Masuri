@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { demoProductSnapshot, DemoProductRepository, FirebaseProductRepository, mobileProductEndpoints, ProductRepositoryError } from './repository';
 import type { FirebaseProductRepositoryOptions, ProductHttpResponse } from './repository';
@@ -15,7 +15,7 @@ describe('DemoProductRepository', () => {
     const second = await repository.getSnapshot();
     if (!isBeneficiaryProductSnapshot(second)) throw new Error('expected beneficiary snapshot');
     expect(second.device.timeline).toHaveLength(3);
-    expect(isBeneficiaryProductSnapshot(second) ? second.repairJobs?.[0]?.customerLabel : undefined).toBe('이용자 C-1042');
+    expect(isBeneficiaryProductSnapshot(second) ? second.repairJobs?.[0]?.customerLabel : undefined).toBe('김정자');
     expect(second.roleSession).toEqual({ role: 'user', displayName: '김정자 님', isDemo: true });
   });
 
@@ -27,7 +27,7 @@ describe('DemoProductRepository', () => {
     const current = await repository.getSnapshot();
     if (!isBeneficiaryProductSnapshot(current)) throw new Error('expected beneficiary snapshot');
     expect(current.repairRequest).toMatchObject({
-      id: 'demo-request-new',
+      id: 'demo-request-043',
       title: '브레이크가 뻑뻑해요',
     });
 
@@ -38,6 +38,40 @@ describe('DemoProductRepository', () => {
 });
 
 describe('FirebaseProductRepository', () => {
+  it('translates the deployed completed-timeline wire tone to semantic success without changing its data', async () => {
+    const completed = { id: 'completed-server-repair', date: '2026.10.19', title: '수리 완료', detail: '서버 확인 기록', tone: 'teal' };
+    const projection = { ...demoProductSnapshot, device: { ...demoProductSnapshot.device, timeline: [completed] } };
+    const repository = new FirebaseProductRepository(firebaseOptions(async () => jsonResponse(200, projection)));
+    const snapshot = await repository.getSnapshot();
+    if (!isBeneficiaryProductSnapshot(snapshot)) throw new Error('expected beneficiary snapshot');
+    expect(snapshot.device.timeline).toEqual([{ ...completed, tone: 'success' }]);
+    expect(projection.device.timeline[0].tone).toBe('teal');
+  });
+
+  it('serializes an in-flight location grant before the later user revocation', async () => {
+    const calls: string[] = [];
+    let acknowledgeGrant!: (response: ProductHttpResponse) => void;
+    const pendingGrant = new Promise<ProductHttpResponse>((resolve) => { acknowledgeGrant = resolve; });
+    const options = firebaseOptions(async (_url, init) => {
+      if (init.method === 'GET') {
+        calls.push('snapshot');
+        return jsonResponse(200, { ...demoProductSnapshot, commandScope: { beneficiaryId: 'person-1', deviceId: 'device-1', preciseLocationConsentRevisionId: 'consent-granted' } });
+      }
+      const command = JSON.parse(init.body!);
+      expect(Object.keys(command).sort()).toEqual(['action', 'policyVersion', 'tenantId']);
+      expect(init.headers['Idempotency-Key']).toBe(command.action === 'grant' ? 'grant-key-001' : 'revoke-key-001');
+      calls.push(command.action);
+      return command.action === 'grant' ? pendingGrant : jsonResponse(200, { consent: { status: 'withdrawn', revisionId: 'consent-withdrawn', policyVersion: '2026-10-15' } });
+    });
+    options.ownerUid = 'uid-a'; const repository = new FirebaseProductRepository(options);
+    expect(repository.telemetry.getOwnerUid?.()).toBe('uid-a'); expect(calls).toEqual([]);
+    const grant = repository.telemetry.manageConsent!('grant', '2026-10-15', 'grant-key-001');
+    const revoke = repository.telemetry.manageConsent!('revoke', '2026-10-15', 'revoke-key-001');
+    await vi.waitFor(() => expect(calls).toEqual(['grant']));
+    acknowledgeGrant(jsonResponse(200, { consent: { status: 'granted', revisionId: 'consent-granted', policyVersion: '2026-10-15' } }));
+    await Promise.all([grant, revoke]);
+    expect(calls).toEqual(['grant', 'snapshot', 'revoke']); expect(repository.telemetry.getScope()).toBeNull();
+  });
   it('fails closed with NOT_CONFIGURED until providers and endpoints are configured', async () => {
     const repository = new FirebaseProductRepository();
 
@@ -73,6 +107,60 @@ describe('FirebaseProductRepository', () => {
 
     expect(snapshot.roleSession).toEqual({ role: 'user', displayName: '김정자 님', isDemo: false });
     expect('repairJobs' in snapshot).toBe(false);
+  });
+
+  it('loads maintenance only on demand with the same Firebase security headers', async () => {
+    const requests: Array<{ url: string; headers: Record<string, string> }> = [];
+    const repository = new FirebaseProductRepository(firebaseOptions(async (url, init) => {
+      requests.push({ url, headers: init.headers }); return jsonResponse(200, demoProductSnapshot);
+    }));
+    expect(requests).toEqual([]);
+    const result = await repository.getMaintenance();
+    expect(result).toEqual(demoProductSnapshot.device.maintenance);
+    expect(requests).toHaveLength(1);
+    expect(requests[0].url).toContain('?tenantId=tenant-1&includeMaintenance=1');
+    expect(requests[0].headers.Authorization).toBe('Bearer id-token');
+    expect(requests[0].headers['X-Firebase-AppCheck']).toBe('app-check-token');
+  });
+
+  it('rejects maintenance that belongs to a different device', async () => {
+    const invalid = structuredClone(demoProductSnapshot);
+    invalid.device.maintenance!.deviceId = 'someone-elses-device';
+    const repository = new FirebaseProductRepository(firebaseOptions(async () => jsonResponse(200, invalid)));
+    await expect(repository.getMaintenance()).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
+  });
+
+  it('uses only the server-authorized beneficiary and device scope for a repair command', async () => {
+    const requests: Array<{ url: string; init: { method: string; headers: Record<string, string>; body?: string } }> = [];
+    const { repairJobs: _repairJobs, ...beneficiaryProjection } = demoProductSnapshot;
+    const projection = {
+      ...beneficiaryProjection,
+      commandScope: { beneficiaryId: 'server-person-42', deviceId: 'server-device-7' },
+      repairRequest: null,
+    };
+    const options = firebaseOptions(async (url, init) => {
+      requests.push({ url, init });
+      return init.method === 'GET'
+        ? jsonResponse(200, requests.length === 1
+          ? projection
+          : { ...projection, repairRequest: { ...demoProductSnapshot.repairRequest!, id: 'server-request-1' } })
+        : jsonResponse(201, { commandType: 'create_repair_request', resourceId: 'server-request-1', eventId: 'event-1', tenantId: 'tenant-1' });
+    });
+    delete options.beneficiaryId;
+    delete options.deviceId;
+    const repository = new FirebaseProductRepository(options);
+
+    await expect(repository.createRepairRequest({ title: '수리 요청' })).rejects.toMatchObject({ code: 'NOT_CONFIGURED' });
+    await repository.getSnapshot();
+    await repository.createRepairRequest({ title: '브레이크 점검' });
+
+    const command = requests.find(({ init }) => init.method === 'POST');
+    expect(command).toBeDefined();
+    expect(JSON.parse(command!.init.body!)).toMatchObject({
+      beneficiaryId: 'server-person-42',
+      deviceId: 'server-device-7',
+      issueSummary: '브레이크 점검',
+    });
   });
 
   it('decodes the repairer projection without requiring beneficiary-only fields', async () => {
@@ -224,6 +312,74 @@ describe('FirebaseProductRepository', () => {
       message: '권한이 없습니다.',
     });
     await expect(repository.getSnapshot()).rejects.not.toThrow('id-token');
+  });
+
+  it('binds installation and trip commands to the projected device and consent scope', async () => {
+    const requests: Array<{ url: string; init: { method: string; headers: Record<string, string>; body?: string } }> = [];
+    const projection = {
+      ...demoProductSnapshot,
+      commandScope: {
+        beneficiaryId: 'person-1',
+        deviceId: 'device-1',
+        preciseLocationConsentRevisionId: 'consent-1',
+      },
+    };
+    const repository = new FirebaseProductRepository(firebaseOptions(async (url, init) => {
+      requests.push({ url, init });
+      if (init.method === 'GET') return jsonResponse(200, projection);
+      if (url.endsWith(mobileProductEndpoints.registerAppInstallation)) {
+        return jsonResponse(201, { commandType: 'register_app_installation', resourceId: 'install-1' });
+      }
+      if (url.endsWith(mobileProductEndpoints.startTelemetryTrip)) {
+        return jsonResponse(201, {
+          commandType: 'start_telemetry_trip',
+          resourceId: 'trip-1',
+          tripId: 'trip-1',
+          tenantId: 'tenant-1',
+          deviceId: 'device-1',
+          installationId: 'install-1',
+          consentRevisionId: 'consent-1',
+          clientSessionId: 'session-1',
+        });
+      }
+      return jsonResponse(200, { commandType: 'end_telemetry_trip', resourceId: 'trip-1' });
+    }));
+
+    await repository.getSnapshot();
+    await repository.telemetry.registerInstallation('install-1');
+    const trip = await repository.telemetry.startTrip({
+      clientSessionId: 'session-1',
+      installationId: 'install-1',
+      captureMode: 'foreground',
+    });
+    await repository.telemetry.endTrip({ tripId: trip.tripId, clientSessionId: trip.clientSessionId });
+
+    expect(JSON.parse(requests[1].init.body!)).toEqual({ tenantId: 'tenant-1', installationId: 'install-1' });
+    expect(requests[1].init.headers['Idempotency-Key']).toBe('install-1');
+    expect(JSON.parse(requests[2].init.body!)).toEqual({
+      tenantId: 'tenant-1',
+      deviceId: 'device-1',
+      clientSessionId: 'session-1',
+      installationId: 'install-1',
+      consentRevisionId: 'consent-1',
+      captureMode: 'foreground',
+    });
+    expect(requests[2].init.headers['Idempotency-Key']).toBe('session-1');
+    expect(requests[3].init.headers['Idempotency-Key']).toBe('trip-1');
+  });
+
+  it('does not start server telemetry without a current precise-location consent projection', async () => {
+    const repository = new FirebaseProductRepository(firebaseOptions(async () => jsonResponse(200, {
+      ...demoProductSnapshot,
+      commandScope: { beneficiaryId: 'person-1', deviceId: 'device-1' },
+    })));
+    await repository.getSnapshot();
+    expect(repository.telemetry.getScope()).toBeNull();
+    await expect(repository.telemetry.startTrip({
+      clientSessionId: 'session-1',
+      installationId: 'install-1',
+      captureMode: 'foreground',
+    })).rejects.toMatchObject({ code: 'NOT_CONFIGURED' });
   });
 });
 

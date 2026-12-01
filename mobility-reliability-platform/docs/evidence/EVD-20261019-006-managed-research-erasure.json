@@ -1,0 +1,32 @@
+{
+  "date": "2026-10-19",
+  "status": "source-implemented-synthetic-tested-operational-gates-blocked",
+  "environment": "Local source, generated function bundle, demo-project loopback Firestore and Rules emulators only",
+  "implementation": {
+    "durableScope": "Existing erasure plan captures verified legacy device/repair aliases, UID and generation before destructive cloud steps. Canonical alias hash survives Firestore map-key reordering. Legacy plans without scope block.",
+    "privateState": "managedResearchExports/active; dataset, HMAC key, exclusions and managed artifact payloads remain server-only. Explicit client Rules deny root reads, lists and writes.",
+    "receipt": "Transaction binds processing lease, UID, generation, alias inventory, inventory version, revision and dataset hash. It persists exclusions and removes only affected artifact-lineage payloads before normal cloud erasure. Final absence verification requires a matching receipt and unchanged exclusion proof before Auth/completed.",
+    "projection": "research_analysis returns only tenantId/status/inventoryVersion/datasetSha256/artifactIds. Foreign, missing, staged, unmanaged, malformed or stale state fails closed. No keys, rows, receipt UIDs or subject aliases exposed.",
+    "migration": "Read-only staging planner requires explicit copy/consumer/artifact inventory and existing verified dataset/key/ledger baselines. It constructs only STAGED in-memory data and reports non-sensitive counts/hashes; no migration apply mode or readiness override exists."
+  },
+  "checks": [
+    { "command": "rtk proxy node --test scripts/managed-research-migration.test.mjs scripts/local-repair-export-erasure.test.mjs", "passed": 11, "failed": 0 },
+    { "command": "rtk proxy pnpm --filter @mobility-reliability/domain-command exec vitest run test/account-deletion.test.ts test/account-erasure-plan.test.ts test/managed-research-erasure.test.ts", "passed": 31, "failed": 0 },
+    { "command": "Java21 PATH; firebase emulators:exec --project demo-domain-command --only firestore; vitest run test/managed-research-emulator.test.ts", "passed": 3, "failed": 0, "scope": "Receipt UID/generation/inventory binding, removed exclusion-ledger rejection, concurrent subject transaction retries, unrelated artifact preservation, unmanaged state and lease-loss rejection" },
+    { "command": "Java21 PATH; pnpm --filter @mobility-reliability/firebase-rules test", "passed": 46, "failed": 0 },
+    { "command": "rtk proxy pnpm --filter @mobility-reliability/domain-command run check", "result": "passed" },
+    { "command": "rtk proxy pnpm --filter @mobility-reliability/domain-command run build:firebase", "result": "passed; local generated bundle only" }
+  ],
+  "remainingHardGates": [
+    "No owner-verified complete local/external/archive and consumer inventory has been applied.",
+    "Legacy dataset/key baseline must be independently verified; missing manifest key hash cannot be replaced by a zero-match assertion.",
+    "No real managed export/key/artifact migration or old local copy retirement occurred.",
+    "The local ML trainer can still read its local input; do not run/release outputs from stale or withdrawn lineage. It was intentionally not modified in this scoped task.",
+    "Production console trusted managed-artifact registry intentionally starts empty. Backend source and console consumer must deploy with approved inventory; unknown validity never authorizes legacy static evidence.",
+    "No full deployed disposable identity/GPS/export/Auth lifecycle fixture has completed. Existing ten phone-test slots have no proven disposable fixture entry; do not replace real credentials blindly.",
+    "Private scheduler/retention and prior-version inventory proof remain activation prerequisites."
+  ],
+  "notPerformed": ["Production cloud or Auth writes", "Real export/key migration", "Local real-data deletion", "IAM or retention policy change", "Function or console deployment", "Automatic deletion activation", "App Review submission"],
+  "activationFlags": { "ACCOUNT_DELETION_ENABLED": "must remain false", "ACCOUNT_ERASURE_INVENTORY_VERIFIED": "must remain false" },
+  "related": ["../../release/account-erasure-activation-gates.json", "../decisions/ADR-0070-managed-research-erasure-boundary.md", "EVD-20261019-004-local-export-erasure.json"]
+}

@@ -9,7 +9,7 @@ describe('repair visit scheduling', () => {
     const candidate = createDefaultSchedule(now);
     const bounds = scheduleBounds(now);
 
-    expect(candidate.toISOString()).toBe('2026-08-14T05:00:00.000Z');
+    expect(candidate).toEqual(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 14));
     expect(bounds.minimum.toISOString()).toBe(now.toISOString());
     expect(bounds.maximum.toISOString()).toBe('2027-02-09T03:00:00.000Z');
     expect(isScheduleInRange(candidate, now)).toBe(true);

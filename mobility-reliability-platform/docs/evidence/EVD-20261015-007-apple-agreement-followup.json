@@ -1,0 +1,19 @@
+{
+  "date": "2026-10-15",
+  "method": "Native Safari UI observation through accessibility state; no extracted cookies or private API calls.",
+  "appAppleId": "6818762810",
+  "verification": [
+    "Owner reported completing the agreement personally.",
+    "Apple Developer account page no longer displayed Review agreement or the updated-agreement banner.",
+    "After reloading App Store Connect Apps, the updated-license warning was absent.",
+    "App remained version 1.0.0 Prepare for Submission."
+  ],
+  "privacy": "App Privacy still had five saved types. Precise Location was inspected in the editor but its unsaved toggle was reverted before navigation; no new type, purpose or privacy publication is claimed.",
+  "actionsNotTaken": ["Agent acceptance of a contract", "Privacy Publish", "Add for Review", "New archive upload", "Registry role change", "GPS soft-delete change"],
+  "remainingOwnerDecisions": [
+    "Repository-scoped Artifact Registry Writer for the existing deployment service account, to push the tested gateway image.",
+    "Disable seven-day soft-delete only on the GPS raw bucket if the owner confirms irreversible deletion/reduced recoverability."
+  ],
+  "submission": "Not submitted. Reviewer fixtures, erasure/export verification and signed native GPS/device checks remain separate gates.",
+  "related": ["EVD-20261015-005-release-server-verification.json", "EVD-20261015-006-erasure-infrastructure-inventory.json"]
+}

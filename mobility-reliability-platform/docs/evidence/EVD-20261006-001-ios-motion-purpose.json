@@ -1,0 +1,37 @@
+{
+  "date": "2026-10-06",
+  "issue": "ITMS-90683",
+  "affectedVersion": "1.0.0",
+  "affectedBuild": "1",
+  "source": "Apple Developer Relations delivery error supplied by owner",
+  "reproduction": {
+    "artifact": "build 1 archived app Info.plist",
+    "command": "plutil -extract NSMotionUsageDescription raw -o - <archived-app>/Info.plist",
+    "runs": 2,
+    "result": "exit 1: No value at that key path"
+  },
+  "cause": "Expo Location includes CoreMotion activity APIs while app.json explicitly disabled motionUsagePermission, omitting NSMotionUsageDescription. The native Info.plist and uploaded archive both lacked it.",
+  "changes": [
+    "Set a Korean motion usage explanation in Expo Location plugin configuration",
+    "Mirror purpose string in the existing generated native Info.plist without regenerating signing settings",
+    "Increment iOS build number to 2 in Expo and native configuration",
+    "Add scripts/check-ios-motion-purpose.mjs to compare artifact purpose against persistent config"
+  ],
+  "verification": {
+    "oldArchiveCheckFails": true,
+    "nativePlistCheckPasses": true,
+    "expoIntrospectionIncludesPurposeAndBuild2": true,
+    "newSignedArchiveVerified": true,
+    "newArchivePath": "/Users/jaeman/Library/Developer/Xcode/Archives/2026-10-06/app 10-6-26, 3.08 PM.xcarchive",
+    "artifactPurposeMatchesExpoConfig": true,
+    "artifactBuildNumber": "2",
+    "deepStrictSignatureCheckPassed": true,
+    "newUploadVerified": true,
+    "uploadObservation": "Xcode reports Upload completed with warnings for version 1.0.0 build 2; existing Hermes dSYM warning remains",
+    "processingBlocker": null,
+    "appleProcessingVerified": true,
+    "processingObservation": "2026-10-06: App Store Connect displays build 2 Complete, build 1 Failed. Build 2 has Missing Compliance, not an App Review approval."
+  },
+  "runtimeScope": "No motion permission request or automatic trip detection was added. This change supplies the usage description required for the linked SDK APIs.",
+  "relatedReleaseRecord": "../../release/ios-signing-verification.json"
+}

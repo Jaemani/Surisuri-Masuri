@@ -1,0 +1,10 @@
+{
+  "id": "UPD-20261022-05",
+  "date": "2026-10-22",
+  "title": "GPS upload permission repair and foreground retry/status correction",
+  "deployed": "Explicitly approved minimum runtime Firestore and raw-bucket permissions applied; actual phone batch receipt still pending.",
+  "sourceOnly": ["Foreground30second retry and foreground-return retry retain current-account and consent guards", "Zero-coordinate recording no longer claims saved GPS; local-save and queued-upload status are distinguished"],
+  "notClaimed": ["New source changes shipped in build10", "Continuous background realtime networking", "Successful physical GPS ingestion", "App Store review submitted"],
+  "evidence": "../evidence/EVD-20261022-005-gps-ingest-permissions.json",
+  "incident": "../incidents/INC-20261022-01-gps-ingest-unavailable.json"
+}

@@ -5,7 +5,11 @@
   "type": "module",
   "exports": "./src/index.js",
   "scripts": {
-    "check": "node --check src/index.js && node --check src/cli.js",
+    "check": "node --check src/index.js && node --check src/cli.js && node --check src/canonical-plan.js && node --check src/firestore-cli.js",
+    "firebase": "node src/firestore-cli.js",
     "test": "node --test"
+  },
+  "dependencies": {
+    "firebase-admin": "14.2.0"
   }
 }

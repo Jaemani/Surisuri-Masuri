@@ -1,0 +1,8 @@
+{
+  "date": "2026-10-15",
+  "change": "Saved build 5 export-compliance answer and five verified collection-type draft answers in App Store Connect",
+  "scope": "Store draft only; no native binary uploaded or review submitted in this update",
+  "userDeletionPolicy": "Automatic processing after seven days; implementation verification in progress",
+  "icon": "Approved icon verified in selected build assets; management header remains old",
+  "evidence": "../evidence/EVD-20261015-001-store-state.json"
+}

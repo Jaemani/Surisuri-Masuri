@@ -1,0 +1,8 @@
+**
+!services/
+!services/telemetry-gateway/
+!services/telemetry-gateway/**
+!packages/
+!packages/contracts/
+!packages/contracts/fixtures/
+!packages/contracts/fixtures/**

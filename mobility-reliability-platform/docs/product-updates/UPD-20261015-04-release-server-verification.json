@@ -1,0 +1,10 @@
+{
+  "date": "2026-10-15",
+  "change": "Explicit-consent GPS server endpoints deployed and API transport repaired; withdrawal admission guards and release gateway image verified locally.",
+  "environment": "soo-ri production HTTP functions plus local non-root linux/amd64 gateway smoke; no native release deployment.",
+  "data": "Unauthenticated production denial probes and local health checks only; no real-user write or deletion tests.",
+  "verified": ["Six latest-bundle HTTP functions ACTIVE with fresh update times", "All ten HTTP endpoints reject unauthenticated calls with 401", "Real SDK source-ZIP regression red then green", "Gateway local health/ready 200 and unauthenticated ingestion 401"],
+  "notReleased": ["Native GPS release binary", "Cloud Run GPS ingestion service", "Automatic account erasure worker", "App Store submission"],
+  "review": "Automated/agent verification only; owner and physical-device release checks remain.",
+  "evidence": "../evidence/EVD-20261015-005-release-server-verification.json"
+}

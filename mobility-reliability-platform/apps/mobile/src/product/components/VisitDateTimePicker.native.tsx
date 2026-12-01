@@ -1,9 +1,9 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { formatScheduleSeoul } from '../schedule';
-import { colors } from './ProductUi';
+import { colors, Text } from './ProductUi';
 
 type Props = { value: Date; minimumDate: Date; maximumDate: Date; onChange: (value: Date) => void };
 
@@ -32,5 +32,5 @@ export function VisitDateTimePicker({ value, minimumDate, maximumDate, onChange 
 }
 
 const styles = StyleSheet.create({
-  summary:{backgroundColor:colors.canvas,borderRadius:13,marginTop:16,padding:14},summaryLabel:{color:colors.muted,fontSize:13,fontWeight:'700'},summaryValue:{color:colors.ink,fontSize:17,fontWeight:'800',marginTop:5},actions:{flexDirection:'row',gap:9,marginBottom:16,marginTop:10},button:{alignItems:'center',backgroundColor:colors.tealWash,borderColor:colors.teal,borderRadius:12,borderWidth:1,flex:1,justifyContent:'center',minHeight:48},buttonText:{color:colors.tealDark,fontSize:14,fontWeight:'800'},doneButton:{alignItems:'center',justifyContent:'center',minHeight:44},doneText:{color:colors.tealDark,fontSize:14,fontWeight:'800'},
+  summary:{backgroundColor:colors.canvas,borderRadius:13,marginTop:16,padding:14},summaryLabel:{color:colors.muted,fontSize:13,fontWeight:'700'},summaryValue:{color:colors.ink,fontSize:17,fontWeight:'800',marginTop:5},actions:{flexDirection:'row',gap:9,marginBottom:16,marginTop:10},button:{alignItems:'center',backgroundColor:colors.primarySoft,borderColor:colors.primary,borderRadius:12,borderWidth:1,flex:1,justifyContent:'center',minHeight:48},buttonText:{color:colors.primaryPressed,fontSize:14,fontWeight:'800'},doneButton:{alignItems:'center',justifyContent:'center',minHeight:44},doneText:{color:colors.primaryPressed,fontSize:14,fontWeight:'800'},
 });

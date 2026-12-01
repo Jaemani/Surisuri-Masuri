@@ -1,0 +1,62 @@
+{
+  "date": "2026-10-15",
+  "scope": "Read-only soo-ri infrastructure metadata and local filesystem metadata; no user rows, object names, payloads, private keys or verification codes output",
+  "status": "infrastructure-observed-erasure-not-complete-worker-not-activated",
+  "mutations": { "iam": false, "bucketPolicies": false, "firestoreData": false, "authAccounts": false, "workerActivation": false, "realAccountErasure": false, "publicPolicyChanges": false },
+  "firestore": {
+    "databasesList": { "http": 200, "count": 1, "onlyDefaultDatabase": true, "nextPage": false },
+    "databaseMetadata": { "http": 200, "location": "asia-northeast3", "pointInTimeRecoveryEnablement": "POINT_IN_TIME_RECOVERY_DISABLED", "versionRetentionPeriod": "3600s", "deleteProtectionState": "DELETE_PROTECTION_DISABLED" },
+    "backupSchedules": { "http": 200, "count": 0, "meaning": "Verified no configured backup schedule for current default database at inspection time" },
+    "backupsAllLocations": { "http": 200, "count": 0, "nextPage": false, "unreachable": [], "meaning": "Verified no managed backup returned across project locations at inspection time" },
+    "operationMetadata": { "http": 200, "operations": 0, "exportOperations": 0, "importOperations": 0, "nextPage": false, "meaning": "Current operation listing is empty, not proof that exports never existed or that old export objects were removed" },
+    "remainingCaveat": "PITR disabled is not zero historical retention: provider reports a 3600-second version-retention window. No historical read or restore performed. Provider-managed internal disaster-recovery copies are not enumerated by these APIs."
+  },
+  "gcs": {
+    "bucketList": { "http": 200, "count": 6, "nextPage": false },
+    "commonMetadata": { "softDeleteRetentionSeconds": 604800, "bucketRetentionPolicy": "not present on returned metadata", "bucketRetentionLocked": false },
+    "buckets": [
+      { "name": "gcf-sources-857380792687-asia-northeast3", "purposeByName": "legacy function source infrastructure", "versioningEnabled": false, "softDeleteSeconds": 604800, "lifecycleRules": [] },
+      { "name": "gcf-sources-857380792687-us-central1", "purposeByName": "legacy function source infrastructure", "versioningEnabled": false, "softDeleteSeconds": 604800, "lifecycleRules": [] },
+      { "name": "gcf-v2-sources-857380792687-us-central1", "purposeByName": "v2 function source infrastructure", "versioningEnabled": true, "softDeleteSeconds": 604800, "lifecycleRules": [{ "action": { "type": "Delete" }, "condition": { "isLive": false, "numNewerVersions": 3 } }], "note": "Condition is three newer versions, NOT three days. Payloads uninspected." },
+      { "name": "gcf-v2-uploads-857380792687.us-central1.cloudfunctions.appspot.com", "purposeByName": "v2 deployment upload infrastructure, not the default application Storage bucket", "versioningEnabled": false, "softDeleteSeconds": 604800, "lifecycleRules": [{ "action": { "type": "Delete" }, "condition": { "age": 1 } }] },
+      { "name": "soo-ri-telemetry-raw", "purposeByName": "GPS raw objects", "versioningEnabled": false, "softDeleteSeconds": 604800, "softDeleteEffectiveTime": "2026-09-05T06:59:31.721Z", "lifecycleRules": [{ "action": { "type": "Delete" }, "condition": { "age": 30 } }], "holdMetadataHttp": 200, "defaultEventBasedHold": "not present on returned metadata", "objectRetentionMode": "not present on returned metadata", "perObjectHoldOrRetentionInspected": false },
+      { "name": "soo-ri_cloudbuild", "purposeByName": "build infrastructure", "versioningEnabled": false, "softDeleteSeconds": 604800, "lifecycleRules": [] }
+    ],
+    "notEstablished": ["No object listing or payload scan was performed across these buckets", "No count of raw GPS objects or soft-deleted/noncurrent versions established", "No proof that source/build buckets contain no exported user data", "No default application Storage bucket appeared in the project list; buckets in other projects, deleted buckets or external stores were not inventoried"],
+    "deletionConsequence": "A GPS object deleted at withdrawal request plus seven days would remain recoverable for another seven days under the observed policy. The 30-day lifecycle is not account erasure and does not bypass soft-delete retention.",
+    "policyChangeCaveat": "Changing soft-delete policy requires separate owner authority. Disabling it affects future deletes after propagation; already soft-deleted objects retain their prior retention window and cannot be assumed immediately purged. No policy changes were made by this audit."
+  },
+  "localExports": {
+    "sourceInspected": "services/ml/export_existing_repairs.mjs",
+    "knownDirectory": "data/private/existing-repairs",
+    "directoryMetadata": { "exists": true, "files": 4, "totalBytes": 40421 },
+    "knownFiles": [
+      { "file": "dataset.json", "exists": true, "bytes": 38472, "permissions": "0600", "contentsInspected": false },
+      { "file": "manifest.json", "exists": true, "bytes": 674, "permissions": "0600", "contentsInspected": false },
+      { "file": "pseudonym.key", "exists": true, "bytes": 32, "permissions": "0600", "contentsInspected": false }
+    ],
+    "sourceSemantics": "Exporter writes HMAC repair event keys and device-group keys with retained local pseudonym.key, event/recorded timestamps, accident flags and component categories. Direct contact fields are not in its selected output rows. This is a linkable pseudonymous export, not proof of irreversible anonymization.",
+    "privateArtifactsMetadata": { "directory": "artifacts/private", "files": 3868, "totalBytes": 523015464, "contentsInspected": false, "note": "Aggregate filesystem metadata only; may include archives, screen captures or other private material. Filename matching is not a reliable absence test for personal-data copies." },
+    "remainingBlocker": "The server deletion worker cannot by itself erase a developer-local dataset/key, archived files, copies outside this workspace, model feature/scoring outputs or institution-held originals. No subject-to-export erasure procedure or derived-artifact invalidation was verified. Do not claim all account-linked copies are deleted."
+  },
+  "workerSourceGuard": {
+    "file": "services/domain-command/src/account-erasure-firebase.ts",
+    "observed": "When the erase plan includes GPS objects, the source reads bucket softDeletePolicy and rejects nonzero retention with ERASURE_STORAGE_RETENTION before executing the planned erase operations.",
+    "assessment": "The observed seven-day raw-bucket soft delete is a real blocker for that path. Keep automatic deletion disabled until source/backup/export ownership and retention are verified and disposable-account end-to-end erasure passes."
+  },
+  "safeRemainingChecks": [
+    "Owner decision for GPS raw-bucket soft-delete changes only; do not change infrastructure source/build bucket retention as a substitute.",
+    "After any approved policy change, re-read effective metadata; inspect only a disposable test identity's known GPS generations, including deleted/noncurrent metadata, without scanning unrelated object names or payloads.",
+    "Implement and verify mapping from deletion identity/device to private exported rows and derived artifacts; remove or irreversibly anonymize them under a documented process. Preserve evidence that exclusions and reruns remain reproducible without retaining unnecessary identity linkage.",
+    "Owner inventory of legacy exports, local/offline copies and independently retained institution originals. The empty managed-backup list does not close this requirement.",
+    "Test seven-day scheduling, lease/retry, Auth removal and account-data deletion with disposable fixtures only; verify cancellation and cross-user/tenant isolation, and reconcile the one-hour Firestore version window and remaining provider retention with factual public notices."
+  ],
+  "permissionStatus": "All infrastructure metadata calls listed above returned HTTP 200. Uninspected objects, provider internal backups and external/local copies must not be described as permission-denied or verified absent.",
+  "sources": [
+    "https://docs.cloud.google.com/firestore/docs/reference/rest/v1/projects.databases/get",
+    "https://docs.cloud.google.com/firestore/docs/reference/rest/v1/projects.databases.backupSchedules/list",
+    "https://docs.cloud.google.com/firestore/docs/reference/rest/v1/projects.locations.backups/list",
+    "https://docs.cloud.google.com/storage/docs/json_api/v1/buckets",
+    "https://docs.cloud.google.com/storage/docs/soft-delete"
+  ]
+}

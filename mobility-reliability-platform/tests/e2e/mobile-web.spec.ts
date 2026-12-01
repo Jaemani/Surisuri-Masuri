@@ -1,10 +1,102 @@
 import { expect, test } from '@playwright/test';
 
+test('keeps the GPS stop action inside its card on narrow phones', async ({ page }) => {
+  for (const width of [320, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/?role=user');
+    await page.getByRole('button', { name: '이동 기록 시작', exact: true }).click();
+    const stop = page.getByRole('button', { name: 'GPS 끄고 이동 마치기', exact: true });
+    await expect(stop).toBeVisible();
+    const bounds = await stop.evaluate((button) => {
+      const child = button.getBoundingClientRect();
+      const parent = button.parentElement!.parentElement!.getBoundingClientRect();
+      const status = button.previousElementSibling!.getBoundingClientRect();
+      return { left: child.left - parent.left, right: parent.right - child.right, belowStatus: child.top - status.bottom };
+    });
+    expect(bounds.left, `${width}px stop action left edge`).toBeGreaterThanOrEqual(-1);
+    expect(bounds.right, `${width}px stop action right edge`).toBeGreaterThanOrEqual(-1);
+    expect(bounds.belowStatus, `${width}px stop action has a separate row`).toBeGreaterThanOrEqual(8);
+    await stop.scrollIntoViewIfNeeded();
+    await expect(stop).toBeInViewport();
+    await stop.click();
+    await expect(page.getByText('이동을 마쳤어요', { exact: true })).toBeVisible();
+    await expect(page.getByText('이번 이동에서 저장된 GPS 좌표가 없어요.')).toBeVisible();
+  }
+});
+
+test('uses shared logo-blue actions and keeps all beneficiary tabs inside narrow viewports', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  for (const width of [320, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/?role=user');
+    await expect(page.getByRole('button', { name: '이동 기록 시작', exact: true })).toHaveCSS('background-color', 'rgb(20, 107, 192)');
+    for (const tab of ['홈', '수리', '점검·관리', '내 기기', '복지지원', '설정·알림']) {
+      await page.getByRole('button', { name: tab, exact: true }).click();
+      await expect(page.getByRole('button', { name: tab, exact: true })).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${width}px ${tab} overflow`).toBe(true);
+    }
+  }
+  expect(errors).toEqual([]);
+});
+
 test.describe('mobile web visual preview', () => {
-  test.beforeEach(async ({ page }) => {
-    // The repairer flow derives its visit label from the current clock. Freeze it
-    // so mobile evidence stays reproducible instead of drifting every day.
-    await page.clock.install({ time: new Date('2026-08-13T03:00:00.000Z') });
+  test('connects personal maintenance, aggregate fallback, tips, and a prefilled repair request', async ({ page }) => {
+    await page.goto('/?role=user');
+    await page.getByRole('button', { name: '점검·관리', exact: true }).click();
+    await expect(page.getByRole('heading', { name: '먼저 살펴볼 부위' })).toBeVisible();
+    await page.getByRole('button', { name: '타이어·바퀴 점검 안내 보기', exact: true }).click();
+    await expect(page.getByRole('heading', { name: '타이어·바퀴 점검 안내', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '제동장치 점검 안내 보기', exact: true }).click();
+    await expect(page.getByRole('heading', { name: '제동장치 점검 안내' })).toBeVisible();
+    await expect(page.getByText('이 부위의 수리 이력이 1건 있어요.')).toBeVisible();
+    await expect(page.getByText('약 30일', { exact: true })).toBeVisible();
+    await page.getByRole('radio', { name: '타이어·바퀴', exact: true }).click();
+    await expect(page.getByText('기관 기록 참고', { exact: true })).toBeVisible();
+    await expect(page.getByText('약 45일', { exact: true })).toBeVisible();
+    await page.getByRole('radio', { name: '배터리', exact: true }).click();
+    await expect(page.getByText('비교할 반복 수리 기록이 충분하지 않아 시기 계산은 보류해요.')).toBeVisible();
+    await page.getByRole('radio', { name: '오래 쉬었어요' }).click();
+    await expect(page.getByRole('heading', { name: '오랜만에 사용하기 전' })).toBeVisible();
+    await page.getByRole('checkbox', { name: '최근 비를 맞았어요' }).click();
+    await expect(page.getByRole('heading', { name: '비를 맞았을 때' })).toBeVisible();
+    await page.getByRole('checkbox', { name: '지금 이 부위에 이상이 느껴져요' }).click();
+    await expect(page.getByText('현재 이상 확인', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '배터리 점검·수리 요청' }).click();
+    await expect(page.getByRole('heading', { name: '수리 요청 내용' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: '배터리·충전' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByLabel('증상 상세 설명')).toHaveValue('');
+    await page.getByLabel('증상 상세 설명').fill('충전 후에도 평소보다 주행 거리가 많이 줄었어요');
+    await page.getByRole('radio', { name: '지원 없이 상담' }).click();
+    await page.getByRole('button', { name: '입력 내용 확인' }).click();
+    await expect(page.getByRole('heading', { name: '보내기 전 확인해 주세요' })).toBeVisible();
+    await page.getByRole('button', { name: '확인하고 보내기' }).click();
+    await expect(page.getByText('충전 후에도 평소보다 주행 거리가 많이 줄었어요')).toBeVisible();
+    await page.getByRole('button', { name: '점검·관리', exact: true }).click();
+    await expect(page.getByRole('checkbox', { name: '최근 비를 맞았어요' })).toHaveAttribute('aria-checked', 'false');
+    await expect(page.getByRole('radio', { name: '선택 안 함' })).toHaveAttribute('aria-checked', 'true');
+  });
+  test('opens real help content without advertising unimplemented notifications', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: '설정·알림' }).click();
+    await expect(page.getByText('알림 받기', { exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: '도움말 보기' }).click();
+    await expect(page.getByRole('heading', { name: '로그인이 안 돼요' })).toBeVisible();
+    await expect(page.getByText('위치 권한은 이동 기록에 사용합니다. 수리 요청과 수리 이력 확인에는 위치 권한이 필요하지 않습니다.')).toBeVisible();
+    await page.getByRole('button', { name: '도움말 닫기' }).click();
+    await expect(page.getByRole('heading', { name: '로그인이 안 돼요' })).toHaveCount(0);
+  });
+  test('opens the repairer QR link directly and resets after refresh', async ({ page }) => {
+    await page.goto('/?role=repairer');
+    await expect(page.getByRole('heading', { name: '오늘의 작업' })).toBeVisible();
+    await page.getByRole('button', { name: '일정 정하기' }).click();
+    await page.getByLabel('현장 기기 공개코드').fill('MR-2208');
+    await expect(page.getByText('기기 코드가 일치합니다')).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('heading', { name: '오늘의 작업' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '일정 정하기' })).toBeVisible();
+    await page.goto('/?role=user');
+    await expect(page.getByRole('heading', { name: '안녕하세요, 김정자님' })).toBeVisible();
   });
 
   test('renders and completes the primary recording state transition', async ({ page }) => {
@@ -19,10 +111,11 @@ test.describe('mobile web visual preview', () => {
 
     await page.getByRole('button', { name: '이동 기록 시작' }).click();
     await expect(page.getByText('이동 사용량을 기록하고 있어요')).toBeVisible();
-    await expect(page.getByRole('button', { name: '이동 마치기' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'GPS 끄고 이동 마치기', exact: true })).toBeVisible();
     await expect(page).toHaveScreenshot('mobile-recording.png', { animations: 'disabled' });
-    await page.getByRole('button', { name: '이동 마치기' }).click();
-    await expect(page.getByText('방금 이동 기록을 저장했어요')).toBeVisible();
+    await page.getByRole('button', { name: 'GPS 끄고 이동 마치기', exact: true }).click();
+    await expect(page.getByText('이동을 마쳤어요', { exact: true })).toBeVisible();
+    await expect(page.getByText('이번 이동에서 저장된 GPS 좌표가 없어요.')).toBeVisible();
     await expect(page.getByText('휴대폰에 안전하게 보관됨', { exact: false })).toBeVisible();
   });
 
@@ -62,7 +155,7 @@ test.describe('mobile web visual preview', () => {
     await page.getByRole('button', { name: '개발용 역할 전환' }).click();
     await expect(page.getByRole('heading', { name: '오늘의 작업' })).toBeVisible();
     await expect(page.getByText('처리할 작업')).toBeVisible();
-    await expect(page.getByText('이용자 C-1042')).toBeVisible();
+    await expect(page.getByText('김정자', { exact: true })).toBeVisible();
     await expect(page).toHaveScreenshot('mobile-repairer-list.png', { animations: 'disabled', fullPage: true });
     await page.getByRole('button', { name: '일정 정하기' }).click();
     await expect(page.getByRole('heading', { name: '오른쪽 바퀴 소음 점검' })).toBeVisible();
@@ -94,7 +187,11 @@ test.describe('mobile web visual preview', () => {
     await expect(page.getByRole('heading', { name: '제출 전 확인' })).toBeVisible();
     await expect(page.getByText('작업 항목 2건')).toHaveCount(0);
     await expect(page.getByText('2. 배터리 · 수리')).toBeVisible();
-    await expect(page).toHaveScreenshot('mobile-repairer-submit-review.png', { animations: 'disabled', fullPage: true });
+    await expect(page).toHaveScreenshot('mobile-repairer-submit-review.png', {
+      animations: 'disabled',
+      fullPage: true,
+      mask: [page.getByTestId('repairer-job-schedule-summary')],
+    });
     await page.getByRole('button', { name: '수정하기' }).click();
     await expect(page.getByLabel('작업 항목 2 금액')).toHaveValue('30000');
     await page.getByRole('button', { name: '입력 내용 검토' }).click();

@@ -16,6 +16,8 @@ export type RepairStatus =
   | 'cancelled';
 
 export type SubsidyTransactionType = 'allocation' | 'reservation' | 'execution' | 'release' | 'adjustment' | 'reversal';
+export type TelemetryTripStatus = 'recording' | 'ended';
+export type TelemetryCaptureMode = 'foreground' | 'background';
 
 export interface ActorContext {
   uid: string;
@@ -66,6 +68,39 @@ export interface AppendSubsidyTransactionCommand {
   note?: string;
 }
 
+export interface StartTelemetryTripCommand {
+  deviceId: string;
+  clientSessionId: string;
+  installationId: string;
+  consentRevisionId: string;
+  captureMode: TelemetryCaptureMode;
+}
+
+export interface RegisterAppInstallationCommand {
+  installationId: string;
+}
+
+export interface EndTelemetryTripCommand {
+  tripId: string;
+  clientSessionId: string;
+}
+
+export interface TelemetryTrip {
+  tripId: string;
+  tenantId: string;
+  deviceId: string;
+  personId: string;
+  deviceAssignmentId: string;
+  installationId: string;
+  clientSessionId: string;
+  consentRevisionId: string;
+  startedAt: string;
+  endedAt?: string;
+  ingestExpiresAt: string;
+  captureMode: TelemetryCaptureMode;
+  status: TelemetryTripStatus;
+}
+
 export interface RepairWorkOrder {
   id: string;
   tenantId: string;
@@ -103,11 +138,16 @@ export interface SubsidySummary {
 }
 
 export interface CommandResult {
-  commandType: 'create_repair_request' | 'transition_repair_request' | 'append_subsidy_transaction';
+  commandType: 'create_repair_request' | 'transition_repair_request' | 'append_subsidy_transaction' | 'register_app_installation' | 'start_telemetry_trip' | 'end_telemetry_trip';
   tenantId: string;
   resourceId: string;
+  tripId?: string;
+  deviceId?: string;
+  installationId?: string;
+  consentRevisionId?: string;
+  clientSessionId?: string;
   revision?: number;
-  status?: RepairStatus;
+  status?: RepairStatus | TelemetryTripStatus;
   eventId: string;
   transactionId?: string;
   idempotent?: boolean;
@@ -117,7 +157,7 @@ export interface DomainEvent {
   eventId: string;
   eventType: string;
   tenantId: string;
-  aggregateType: 'repair' | 'subsidy_account';
+  aggregateType: 'repair' | 'subsidy_account' | 'telemetry_trip' | 'app_installation';
   aggregateId: string;
   revision?: number;
   actorUid: string;

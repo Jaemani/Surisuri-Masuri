@@ -1,0 +1,31 @@
+{
+  "date": "2026-10-06",
+  "approvedSource": "../../../surisuri-masuri-logo.png",
+  "publicCapture": {
+    "directory": "artifacts/approved-logo-screenshots",
+    "script": "scripts/capture-approved-booth.mjs",
+    "screens": 18,
+    "extraFullPageCaptures": 3,
+    "pageErrors": 0,
+    "mobileRasterSize": "1290x2796",
+    "tabletRasterSize": "2064x2752",
+    "consoleRasterSize": "1440x1024",
+    "visualInspection": ["user home logo loaded", "dashboard home logo loaded", "repairer job screen", "compiled iOS app icon"],
+    "qualification": "Web booth captures, not native iOS screenshots. Do not represent them as native capture evidence or dashboard as an iOS screen."
+  },
+  "checks": {"mobileTypecheck": true, "consoleTypecheck": true, "boothBuild": true, "gitDiffCheck": true},
+  "iosBuild": {
+    "version": "1.0.0",
+    "build": "4",
+    "archive": "/Users/jaeman/Library/Developer/Xcode/Archives/2026-10-06/app 10-6-26, 5.37 PM.xcarchive",
+    "strictSignatureVerification": true,
+    "motionPurposeRegression": true,
+    "compiledIconVisuallyVerified": true,
+    "uploadStarted": true,
+    "uploadComplete": true,
+    "uploadWarning": "Existing Hermes dSYM upload warning; Xcode reported Upload completed with warnings.",
+    "appleProcessingVerified": false,
+    "submittedForReview": false
+  },
+  "update": "../product-updates/UPD-20261006-02-approved-service-logo.json"
+}

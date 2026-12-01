@@ -1,0 +1,35 @@
+{
+  "date": "2026-10-06",
+  "appAppleId": "6818762810",
+  "version": "1.0.0",
+  "operator": "수리수리마수리 팀",
+  "publicSupportEmail": "leejaeman0227@gmail.com",
+  "publicPages": {
+    "support": "https://surisuri-support.web.app/",
+    "privacy": "https://surisuri-support.web.app/privacy.html",
+    "accountRequests": "https://surisuri-support.web.app/account.html",
+    "httpVerification": "All three returned HTTP 200; privacy response matched published Korean HTML.",
+    "nativeBrowserVisualVerification": false,
+    "note": "Firebase deployment command exited nonzero, but public responses confirm the requested content was released. Do not treat the CLI exit as a successful full command."
+  },
+  "appStoreConnect": {
+    "privacyAndChoicesUrls": "Saved and observed on App Privacy page after dialog closed.",
+    "contentRights": "No third-party licensed content; recorded on App Information page.",
+    "ageRating": "4+; questionnaire saved, followed by App Information Save. Final reload verification pending.",
+    "supportUrl": "Saved in version and verified after Safari refresh.",
+    "build3": "Selected and version saved; observed after refresh. Correct service logo visible in App Store Connect.",
+    "exportCompliance": "Selected no non-OS algorithms based on native dependency inspection and saved the dialog. Subsequent Add for Review validation no longer listed export compliance.",
+    "contact": "User-provided actual international telephone number saved with Jaeman / Lee / approved email; all verified after refresh. Private phone value intentionally omitted from this evidence file.",
+    "price": "Selected USD 0.00, confirmed comparable free prices and saved. Price Schedule displayed Current Price for 175 countries; availability not configured.",
+    "privacyCollectionQuestionnaireCompleted": false,
+    "submittedForReview": false
+  },
+  "blockers": [
+    "Apple Add for Review validation requires 13-inch iPad and medium Dynamic Island iPhone screenshots.",
+    "App Privacy data-collection questionnaire not completed.",
+    "Reviewer sign-in username and password required; not fabricated.",
+    "Distribution availability remains unconfigured.",
+    "Account-deletion and other runtime readiness gates are not made complete by public request pages."
+  ],
+  "privacyPolicyScope": "Owner-approved 3-month minimum repair-record dispute retention and phone/GPS deletion intent are published. Automatic enforcement, legal basis and backup deletion remain unverified."
+}

@@ -1,0 +1,124 @@
+{
+  "updatedAt": "2026-10-19",
+  "status": "blocked-do-not-enable-automatic-erasure",
+  "flags": {
+    "ACCOUNT_DELETION_ENABLED": "keep false",
+    "ACCOUNT_ERASURE_INVENTORY_VERIFIED": "keep false"
+  },
+  "newLocalTool": {
+    "entry": "scripts/erase-local-repair-export.mjs",
+    "dryRun": "rtk proxy node scripts/erase-local-repair-export.mjs --request-file=/absolute/repo/artifacts/private/subject-erasure.json",
+    "applyOnlyAfterOwnerVerifiesScope": "rtk proxy node scripts/erase-local-repair-export.mjs --request-file=/absolute/repo/artifacts/private/subject-erasure.json --apply --confirm-plan=EXACT_DRY_RUN_PLAN_DIGEST",
+    "privateRequestSchema": {
+      "schemaVersion": "local-repair-erasure-request.v1",
+      "requestDigest": "64 lowercase hex characters; opaque digest bound to the authenticated withdrawal request",
+      "generation": 1,
+      "identityInventoryComplete": true,
+      "legacyDeviceIds": [
+        "verified aliases captured before account data is erased"
+      ],
+      "legacyRepairIds": []
+    },
+    "requestCaveat": "The tool does not prove ownership merely because the operator sets identityInventoryComplete. Bind the request to the authenticated UID/generation and independently verified full legacy aliases. Do not derive ownership from timestamps or guess device IDs.",
+    "output": "Local snapshot filtering, private HMAC exclusion ledger, cumulative dataset-lineage invalidation and private local receipt. No raw ID/key output. Explicit globalErasureComplete=false and derivedArtifactErasureVerified=false.",
+    "legacyKeyBaseline": "New exports record pseudonymKeySha256. A legacy manifest without this field produces pseudonymKeyBaselineVerified=false; verify the old key/subject mapping independently before treating zero matches as proof of absence.",
+    "concurrency": "Exporter and eraser share exclusive .mutation.lock; stale lock requires operator reconciliation, never an automatic bypass. Apply compares exact plan digest. Exclusions/invalidation precede dataset replacement; no original dataset backup is created. Partial failures must not be marked complete."
+  },
+  "minimalSafeActivationSequence": [
+    {
+      "step": 1,
+      "gate": "Provider and source inventory",
+      "required": "Version the explicitly scoped owner/controller inventory of Firestore roots, legacy identities, GPS generations, managed exports, controlled deployments/archives and processors. Record actual independent-controller disclosures separately with applicable recipient obligations; do not make impossible universal external-copy absence the gate. Attach current raw-bucket metadata and account for earlier retained versions. One-hour Firestore version window remains relevant.",
+      "complete": false
+    },
+    {
+      "step": 2,
+      "gate": "Capture export subject aliases BEFORE destructive cloud steps",
+      "required": "Implemented durable UID/generation/hash-bound researchExportScope captures verified legacy vehicle and repair aliases before destructive account steps. Validate a disposable full fixture against the deployed path; legacy stored plans without scope intentionally block.",
+      "complete": false
+    },
+    {
+      "step": 3,
+      "gate": "Managed export cleanup, not an offline-computer promise",
+      "required": "Source transaction and actual read-only STAGED migration plan now exist. Current key/source alias proof matches every134 export rows; original manifest remains unchanged. Root must review exact create-only managed target and explicit controller copy/consumer inventory. No actual managed state write or old controlled copy retirement happened. HMAC output remains pseudonymous.",
+      "complete": false
+    },
+    {
+      "step": 4,
+      "gate": "Derived artifact consumers and copies",
+      "required": "Managed store source invalidates and removes only affected artifact lineage payloads; production console validity consumer is fail-closed and registry empty. Deploy the consumer and reconcile all model/report/feature/archive copies in the explicit inventory. No existing artifacts are approved merely by source implementation.",
+      "complete": false
+    },
+    {
+      "step": 5,
+      "gate": "Durable receipt prevents false completion",
+      "required": "Source requires private matching receipt before final absence verification/Auth completion; receipt binds UID/generation/alias inventory/inventory version and durable exclusion ledger. Missing, malformed, stale or reintroduced data blocks. Emulator proves synthetic receipt binding and concurrent erasure; real fixture/deployed integration still required.",
+      "complete": false
+    },
+    {
+      "step": 6,
+      "gate": "Disposable integration fixture",
+      "required": "Exercise request -> unchanged repeated-request deadline -> cancellation before due -> re-request/new generation -> due claim -> deliberate export failure (Auth must remain) -> lease-safe retry -> scoped personal/GPS/export cleanup -> Auth removal -> completed. Also test unrelated UID/tenant retention and three-calendar-month minimum repair-dispute purge. Inject time only in tests; never shorten the real seven-day policy for real users.",
+      "complete": false
+    },
+    {
+      "step": 7,
+      "gate": "Scheduler and activation review",
+      "required": "Verify private scheduler OIDC invoker, every-15-minute execution, deployment env/permissions, due backlog counts and monitoring. Deadline is request + 7 days, processing on the next eligible scheduler run; public wording must match this fact. Enable both flags only after all preceding gates and owner inventory attestation. No activation was performed by this task.",
+      "complete": false
+    }
+  ],
+  "reviewerPhoneFixture": {
+    "status": "existing-ten-slot-blocker-not-overridden",
+    "basis": "Oct15 read-only audit found all ten configured test numbers associated with enabled Auth users and active canonical beneficiary memberships; no explicit fixture ownership or reserved fictional-number proof.",
+    "safeAction": "Do not remove/change/reuse those credentials or grant them reviewer access. Require owner identification of intentionally disposable fixture mappings, or an explicitly approved isolated authentication plan. Use local emulator/synthetic fixtures for deletion regression tests without consuming or replacing live phone slots.",
+    "script": "scripts/provision-review-fixtures.mjs remains dry-run default and capacity conflict fail-closed"
+  },
+  "verification": {
+    "localErasureSyntheticTests": 9,
+    "existingDeletionAndErasurePlanPureTests": 27,
+    "actualAccountErasure": false,
+    "managedExportErasureIntegrated": "source only; no actual migration or deployment",
+    "workerEnabled": false,
+    "AppReviewSubmitted": false,
+    "localErasureAndMigrationSyntheticTests": 12,
+    "existingDeletionPlanAndManagedPureTests": 31,
+    "managedResearchEmulatorTests": 3,
+    "firebaseRulesTests": 46,
+    "managedAndWorkerEmulatorTests": 8,
+    "bundleLoad": {
+      "registeredFunctions": 35,
+      "sha256": "7d0f6ec2579ae5d70345d7ad366063c6c3a3fb32528ab44c48a80f76fffdb2c7",
+      "deployed": false
+    }
+  },
+  "managedSourceSeam": {
+    "status": "implemented-and-synthetic-tested-not-migrated-or-deployed",
+    "statePath": "managedResearchExports/active",
+    "receiptPath": "accountDeletionRequests/{uid}/exportErasure/generation-N",
+    "migrationPlan": "rtk proxy node scripts/plan-managed-research-migration.mjs --inventory-file=/absolute/repo/artifacts/private/managed-research-inventory.json",
+    "migrationBehavior": "Read-only STAGED plan now accepts exact dated private HMAC/source proof to supplement MISSING legacy manifest baselines in memory. Existing contradictory baselines reject; source dataset/key/manifest remain unchanged. Output includes exact create-only target, state size and plan digest. No apply path or readiness override.",
+    "consumer": "Production console requires tenant-bound research_analysis validity plus explicitly registered exact artifact metadata. Legacy static analysis is demo/test-only; production trusted registry remains empty.",
+    "actualPrivateDryRun": {
+      "status": "passed-staged-only",
+      "date": "2026-10-19",
+      "rows": 134,
+      "artifacts": 3,
+      "knownControllerCopies": 6,
+      "consumers": 3,
+      "baselineSourceRepairMatches": 134,
+      "baselineSourceDeviceMatches": 134,
+      "keyBytesOutput": false,
+      "managedTargetAbsent": true,
+      "cloudWrites": 0,
+      "originalFileWrites": 0,
+      "privateEvidenceAndInventoryCreated": true,
+      "inventoryFinalAttested": false
+    }
+  },
+  "controllerScopeDefinition": {
+    "managedCopies": "Inventory and retirement gates concern copies controlled by 수리수리마수리 팀 and its processors, including controlled deployments/archives. Record verified roots/owners and unresolved specific locations; do not require proving no copy exists anywhere.",
+    "independentControllers": "Identify actual disclosures and apply notification/recipient obligations as appropriate. An independently controlled recipient is not silently treated as storage this operator can erase; no unidentified external-copy absence claim is made.",
+    "aggregateHistoricalEvidence": "Review whether aggregate-only historical evidence remains personal/linkable and whether retention or regeneration is justified; do not erase unrelated lineage blindly."
+  }
+}

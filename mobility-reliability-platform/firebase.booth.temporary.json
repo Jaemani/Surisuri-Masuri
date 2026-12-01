@@ -1,0 +1,31 @@
+{
+  "_notice": "Temporary restoration explicitly requested on 2026-10-16. Reuses preserved static booth bundles without rebuilding production code. General booth build/publish guards remain retired.",
+  "hosting": [
+    {
+      "site": "surisuri-booth",
+      "public": "apps/mobile/dist/booth",
+      "ignore": ["**/*.map"],
+      "headers": [{"source": "**", "headers": [
+        {"key": "X-Robots-Tag", "value": "noindex, nofollow"},
+        {"key": "X-Content-Type-Options", "value": "nosniff"},
+        {"key": "Referrer-Policy", "value": "no-referrer"},
+        {"key": "Cache-Control", "value": "no-cache"},
+        {"key": "Content-Security-Policy", "value": "connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"}
+      ]}],
+      "rewrites": [{"source": "**", "destination": "/index.html"}]
+    },
+    {
+      "site": "surisuri-booth-console",
+      "public": "apps/console/dist/booth",
+      "ignore": [".*", "**/node_modules/**", "**/*.map"],
+      "headers": [{"source": "**", "headers": [
+        {"key": "X-Robots-Tag", "value": "noindex, nofollow"},
+        {"key": "X-Content-Type-Options", "value": "nosniff"},
+        {"key": "Referrer-Policy", "value": "no-referrer"},
+        {"key": "Cache-Control", "value": "no-cache"},
+        {"key": "Content-Security-Policy", "value": "connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"}
+      ]}],
+      "rewrites": [{"source": "**", "destination": "/index.html"}]
+    }
+  ]
+}

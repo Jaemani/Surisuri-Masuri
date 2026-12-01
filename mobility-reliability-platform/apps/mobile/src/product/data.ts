@@ -31,7 +31,7 @@ export const demoTimeline: DeviceTimelineItem[] = [
     date: '2026. 07. 28',
     title: '수리를 완료했어요',
     detail: '브레이크 수리 · 수리 항목 1개',
-    tone: 'teal',
+    tone: 'success',
   },
   {
     id: 'timeline-3',
@@ -58,6 +58,20 @@ export const demoDevice: DeviceSummary = {
   registeredAt: '2024년 등록',
   status: 'healthy',
   timeline: demoTimeline,
+  maintenance: {
+    mobilityDemo: true,
+    version: 'maintenance.v1', deviceId: 'demo-device-2208', asOf: '2026-10-22T00:00:00.000Z',
+    referenceStatus: 'available', dataThrough: '2026-07-28T00:00:00.000Z',
+    // UI fixtures, never training or published research evidence.
+    parts: [
+      { component: 'wheel_tire', historyCount: 0, lastRepairAt: null, includesLegacyHistory: false, referencePairs: 20, referenceDevices: 8, medianDays: 45, rangeDays: [25, 65], regressionDays: null },
+      { component: 'brakes', historyCount: 1, lastRepairAt: '2026-07-28T00:00:00.000Z', includesLegacyHistory: false, referencePairs: 12, referenceDevices: 6, medianDays: 30, rangeDays: [20, 50], regressionDays: null },
+      { component: 'battery', historyCount: 0, lastRepairAt: null, includesLegacyHistory: false, referencePairs: 0, referenceDevices: 0, medianDays: null, rangeDays: null, regressionDays: null },
+      { component: 'controls', historyCount: 0, lastRepairAt: null, includesLegacyHistory: false, referencePairs: 0, referenceDevices: 0, medianDays: null, rangeDays: null, regressionDays: null },
+      { component: 'seat_frame', historyCount: 0, lastRepairAt: null, includesLegacyHistory: false, referencePairs: 0, referenceDevices: 0, medianDays: null, rangeDays: null, regressionDays: null },
+      { component: 'other', historyCount: 0, lastRepairAt: null, includesLegacyHistory: false, referencePairs: 0, referenceDevices: 0, medianDays: null, rangeDays: null, regressionDays: null },
+    ],
+  },
 };
 
 export const demoUserRoleSession: UserRoleSession = {
@@ -77,7 +91,7 @@ export const demoRepairJobs: RepairJob[] = [
     id: 'job-101',
     revision: 3,
     status: 'assigned',
-    customerLabel: '이용자 C-1042',
+    customerLabel: '김정자',
     device: { publicCode: 'MR-2208', model: '나래 모빌리티 M-22' },
     issue: '오른쪽 바퀴 소음 점검',
     scheduledAt: null,
@@ -92,7 +106,7 @@ export const demoRepairJobs: RepairJob[] = [
     id: 'job-102',
     revision: 4,
     status: 'scheduled',
-    customerLabel: '이용자 C-1077',
+    customerLabel: '이영숙',
     device: { publicCode: 'MR-2311', model: '케어라이드 S-4' },
     issue: '배터리 교체 상담',
     scheduledAt: '2026-08-14T01:30:00.000Z',
@@ -107,7 +121,7 @@ export const demoRepairJobs: RepairJob[] = [
     id: 'job-103',
     revision: 5,
     status: 'in_progress',
-    customerLabel: '이용자 C-1091',
+    customerLabel: '최성호',
     device: { publicCode: 'MR-2118', model: '나래 모빌리티 M-18' },
     issue: '정기 점검',
     scheduledAt: '2026-08-19T04:00:00.000Z',

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "managed-research-staged-authorization.v1",
+  "projectId": "soo-ri",
+  "tenantId": "01a03b5d-d400-76ea-a478-7c676b7ca817",
+  "target": "managedResearchExports/active",
+  "planDigest": "REPLACE_WITH_EXACT_CURRENT_DRY_RUN_DIGEST",
+  "purpose": "withdrawal-managed-staging-only",
+  "approvedBy": "REPLACE_WITH_ACTUAL_EXECUTING_OPERATOR_UNDER_USER_RELEASE_INSTRUCTION",
+  "approvedAt": "REPLACE_WITH_CURRENT_ISO8601",
+  "expiresAt": "REPLACE_WITH_ISO8601_WITHIN_24_HOURS_OF_APPROVAL",
+  "dateAndPartsRemainUnverified": true,
+  "noActivationOrOperationalRecommendation": true,
+  "note": "Example only. Put the actual authorization under artifacts/private with mode0600. This approves one create-only STAGED write, NOT owner verification of full inventory, READY, copy retirement, erasure activation or derived analysis publication."
+}

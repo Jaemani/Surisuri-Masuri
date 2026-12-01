@@ -1,0 +1,17 @@
+{
+  "id": "INC-20261022-01",
+  "title": "GPS upload unavailable because runtime data-store permissions were missing",
+  "severity": "SEV-2",
+  "status": "investigating",
+  "detected_at": "2026-10-22",
+  "started_at": "unknown",
+  "resolved_at": "unknown",
+  "impact": "Owner phone kept GPS samples pending locally. Consent/start/end persisted, but two ended review-tenant trips had no raw objects or ingest receipts. Scope beyond observed requests is unconfirmed.",
+  "cause": "Two confirmed issues: runtime account originally lacked Firestore and GCS permissions; after those were repaired, review assignment still lacked canonical assignment_type. Trip-start accepted it, but gateway EvaluateSnapshot rejected the malformed trusted record with503. Live read-only Go reproduction passes only after correcting that field.",
+  "mitigation": "Owner explicitly approved database-only Firestore custom role and bucket-only create/read custom role separately. Applied and verified runtime Firestore200 plus exact storage permissions. Public access prevention and tenant/user authorization checks remain intact.",
+  "contributingFactors": ["Deployment readiness and unauthenticated rejection checks did not exercise authorized ingestion", "Installed build9 lacks recurring foreground queued-upload retry", "Local-save message could be mistaken for successful server delivery"],
+  "remaining": ["Verify original pending phone batch produces durable raw object and receipt", "Ship source-only retry/status changes in a new native build", "Add authorized ingestion verification to deployment acceptance without synthetic GPS being counted as collected data"],
+  "evidence": "../evidence/EVD-20261022-005-gps-ingest-permissions.json",
+  "followup": "../evidence/EVD-20261022-006-gps-assignment-contract.json",
+  "followupMitigation": "Exact owned review assignment amended with primary_user only; real pending-coordinate receipt still unverified, so status remains investigating."
+}

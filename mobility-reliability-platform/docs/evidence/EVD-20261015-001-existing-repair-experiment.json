@@ -1,0 +1,50 @@
+{
+  "observedAt": "2026-10-15T03:17:28+09:00",
+  "scope": "Read-only existing Firestore repair history; offline experiment, no production recommendation deployment",
+  "data": {
+    "legacyRepairs": 136,
+    "canonicalRepairs": 135,
+    "eligibleRepairs": 134,
+    "excluded": {"invalid_date": 1, "unknown_category": 1},
+    "deviceGroups": 21,
+    "accidentFlagTrue": 26,
+    "dateRange": ["2021-02-19", "2025-04-21"],
+    "componentCounts": {"battery": 4, "brakes": 23, "controls": 15, "wheel_tire": 47, "seat_frame": 25, "other": 48},
+    "accidentComponentCounts": {"battery": 0, "brakes": 7, "controls": 3, "wheel_tire": 9, "seat_frame": 7, "other": 8},
+    "datasetSha256": "fcca04571746290c4d1e0e5b2d6a1a3b8615d123a873868718abc3ce36e26f25",
+    "privateArtifacts": "data/private/existing-repairs (gitignored; files mode 0600)",
+    "firebaseWrites": 0,
+    "contactsCoordinatesFreeTextExported": false
+  },
+  "experiment": {
+    "version": "existing-repairs-interval.r1",
+    "target": "Days to next recorded same-component repair, conditional on a later observed record; not accident probability",
+    "initialCutoff": "2024-01-01",
+    "initialResult": "Data insufficient: 3 training pairs; no test metrics calculated",
+    "finalCutoff": "2024-04-01",
+    "cutoffReason": "Event-count coverage inspected before first held-out metric calculation",
+    "split": "HMAC device groups: first eight hex chars modulo 5 equals 0 held out; train outcome before cutoff and test origin after cutoff",
+    "trainPairs": 33,
+    "trainGroups": 8,
+    "testPairs": 7,
+    "testGroups": 3,
+    "ridgeAlpha": 10,
+    "ridgeMAEDays": 12.770,
+    "medianBaselineMAEDays": 17.489,
+    "eligibleConditionalPairs": 93,
+    "pairsByComponent": {"battery": 0, "brakes": 12, "controls": 9, "wheel_tire": 30, "seat_frame": 14, "other": 28},
+    "finalRefitAfterEvaluation": true,
+    "terminalComponentHistoriesNotLabeledNegative": 69,
+    "deploymentAllowed": false,
+    "generalizationClaim": false,
+    "limitations": ["Only 7 held-out pairs from 3 devices", "Repair-only selection and incomplete follow-up", "No exposure denominator", "Legacy unverified record semantics", "No battery recurrence pairs", "No prevention-effect evaluation"]
+  },
+  "checks": {"standardLibraryUnitTestsPassed": 7, "reviewFixtureExclusionTestsPassed": 4, "exporterNodeSyntax": "pass", "ruff": "pass", "privateArtifactsGitignored": true, "docLinks": "pass", "docIntegrity": "pass", "diffCheck": "pass"},
+  "reviewFixtureBoundary": "Future native-source requests are excluded when device/person/actor UID references an app-store-review tagged identity or app-review-v1 ID, even if the repair itself lacks scopeTest",
+  "reproduce": [
+    "GOOGLE_APPLICATION_CREDENTIALS=<private credential path> node services/ml/export_existing_repairs.mjs",
+    "python3.12 services/ml/src/mobility_ml/existing_repairs.py data/private/existing-repairs/dataset.json --out data/private/existing-repairs/experiment.json",
+    "python3.12 -m unittest discover -s services/ml/tests -p test_existing_repairs.py"
+  ],
+  "links": ["../reports/EXISTING_DATA_MODEL_PLAN_2026-10-15.md", "../reports/EXISTING_DATA_MODEL_RESEARCH_2026-10-15.md"]
+}

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import tokens from '../../../../packages/design-tokens/tokens.json';
 
 const taskManager = vi.hoisted(() => ({
   isAvailableAsync: vi.fn(),
@@ -76,7 +77,7 @@ describe('background location runtime', () => {
         timeInterval: 5_000,
         distanceInterval: 5,
         showsBackgroundLocationIndicator: true,
-        foregroundService: expect.objectContaining({ killServiceOnDestroy: false }),
+        foregroundService: expect.objectContaining({ killServiceOnDestroy: false, notificationColor: tokens.primary }),
       }),
     );
 

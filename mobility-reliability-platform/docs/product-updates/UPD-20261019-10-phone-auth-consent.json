@@ -1,0 +1,8 @@
+{
+  "date": "2026-10-19",
+  "change": "문자 인증 요청 전에 Google Firebase의 전화번호 미국 전송·보관 및 Google 서비스의 스팸·악용 방지 이용을 안내하고, 기본 미체크 동의 확인을 추가했습니다.",
+  "behavior": "동의하지 않으면 SMS 요청 버튼과 실제 인증 SDK 호출을 차단합니다. 번호 변경·인증 재설정 시 동의 확인이 해제되며, 기존 개인정보 처리방침 링크는 유지합니다.",
+  "verification": "모바일 unit/component interaction 335개, 34개 파일 및 타입 검사 통과. SDK PrivacyInfo 15개 선언과 배포 서명은 별도 실제 build6 archive에서 검사했습니다.",
+  "releaseState": "build7 서명 archive의 실제 동의 안내·운영 게이트웨이·아이콘·서명·manifest를 확인하고 2026-10-19T12:10:10Z에 Apple 업로드를 완료했습니다. 기존 Hermes dSYM 경고는 남았습니다. Apple 처리·TestFlight 설치·실기기 인증과 GPS 검증은 별도이며 App Review 제출이나 법적 완전 준수를 주장하지 않습니다.",
+  "evidence": "../evidence/EVD-20261019-010-native-privacy-phone-consent.json"
+}

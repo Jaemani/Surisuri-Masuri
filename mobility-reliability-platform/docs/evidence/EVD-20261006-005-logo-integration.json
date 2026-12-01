@@ -1,0 +1,10 @@
+{
+  "date": "2026-10-06",
+  "scope": "Logo layout polish only",
+  "transparentAssets": {"alphaVerified": true,"fullyTransparentPixelsIn160pxSymbol":17875,"mobile":"apps/mobile/assets/service-symbol-transparent.png","console":"apps/console/src/assets/service-symbol-transparent.png"},
+  "publishedVisualChecks": ["Mobile header has no opaque white poster; compact left-aligned symbol and service name", "Dashboard rounded 12px light frame restored"],
+  "webCaptures": {"count":18,"fullPage":3,"pageErrors":0,"archive":"artifacts/수리수리마수리-로고정돈-화면캡처.zip"},
+  "checks": {"mobileTypecheck":true,"consoleTypecheck":true,"boothBuild":true,"diffCheck":true},
+  "native": {"build":"5","archive":"/Users/jaeman/Library/Developer/Xcode/Archives/2026-10-06/app 10-6-26, 5.59 PM.xcarchive","strictSignatureVerified":true,"motionPurposePass":true,"uploadStarted":true,"uploadComplete":true,"warning":"Existing Hermes dSYM missing warning","appleProcessingVerified":false,"submittedForReview":false},
+  "update":"../product-updates/UPD-20261006-03-logo-integration.json"
+}

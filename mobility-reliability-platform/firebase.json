@@ -6,10 +6,26 @@
   "storage": {
     "rules": "storage.rules"
   },
+  "functions": {
+    "source": "services/domain-command/deploy",
+    "codebase": "domain-command",
+    "runtime": "nodejs22",
+    "ignore": [
+      "node_modules",
+      ".git",
+      "firebase-debug.log",
+      "firebase-debug.*.log",
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml"
+    ],
+    "predeploy": [
+      "pnpm --filter @mobility-reliability/domain-command build:firebase"
+    ]
+  },
   "emulators": {
     "firestore": {
       "host": "127.0.0.1",
-      "port": 8080
+      "port": 18080
     },
     "storage": {
       "host": "127.0.0.1",

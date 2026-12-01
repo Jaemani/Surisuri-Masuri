@@ -1,0 +1,15 @@
+{
+  "bundleId": "com.jaemani.surisurimasuri",
+  "requirements": [
+    { "id": "operator", "label": "법적 운영 주체·Apple 계정 유형·지원 연락처 확정", "verified": false, "evidence": "" },
+    { "id": "support", "label": "로그인 없이 접근 가능한 실제 문의 페이지와 앱 내 연결", "verified": true, "evidence": "docs/evidence/EVD-20261019-002-support-access.json" },
+    { "id": "privacy", "label": "공개 개인정보 처리방침·보존기간·국외 처리·App Privacy 일치", "verified": false, "evidence": "" },
+    { "id": "deletion", "label": "앱 내 계정 삭제 및 연계 데이터 삭제·보존 처리 E2E (미연결 계정 포함)", "verified": false, "evidence": "" },
+    { "id": "location", "label": "위치 동의·철회·로그아웃 중지·오프라인 복구·실기기 검사", "verified": false, "evidence": "" },
+    { "id": "backend", "label": "운영 서버 및 기관 권한 격리·실제 인증 검사", "verified": false, "evidence": "" },
+    { "id": "reviewer", "label": "심사자 로그인·기관 배정·테스트 데이터·기기 QR·Review Notes", "verified": false, "evidence": "" },
+    { "id": "completeness", "label": "출시 빌드의 작동하지 않는 UI·더미 자료 제거 및 iPhone/iPad UX", "verified": false, "evidence": "" },
+    { "id": "archive", "label": "승인된 Apple Team의 signed archive·SDK privacy manifest·TestFlight", "verified": false, "evidence": "" },
+    { "id": "metadata", "label": "실제 빌드 스크린샷·지원 URL·연령등급·암호화·배포 방식 확정", "verified": false, "evidence": "" }
+  ]
+}

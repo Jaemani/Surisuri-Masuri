@@ -1,0 +1,115 @@
+{
+  "date": "2026-10-19",
+  "reportedSymptom": "Owner reports TestFlight8 displays the bounded initialization error '보안 인증 확인을 완료하지 못했어요' after normal phone verification.",
+  "accountReadOnlyAudit": {
+    "authExists": true,
+    "disabled": false,
+    "activeBeneficiaryMembership": true,
+    "personBound": true,
+    "tenantActive": true,
+    "tenantAllowsIOS": true,
+    "accountOrMembershipModified": false,
+    "qualification": "No user identity, phone, token or claim values exported. Membership has no optional app allowlist; app allowlist is checked on the active tenant by the server."
+  },
+  "nativeDefect": {
+    "confirmed": "Build8 native AppDelegate had FirebaseApp.configure() with zero RNFBAppCheckModule.sharedInstance() calls; Swift bridge did not import RNFBAppCheckModule.h; official AppCheck config plugin missing.",
+    "expected": "Install RNFB AppCheck provider factory before the single default Firebase configuration; import ObjC header via Swift bridge; persist through Expo prebuild.",
+    "sourceOfTruth": [
+      "https://rnfirebase.io/app-check/usage",
+      "Installed @react-native-firebase/app-check26.3.3 native module/provider factory and Expo plugin"
+    ],
+    "qualification": "Confirmed source/build-bootstrap defect, not yet proof that it is the only cause of the physical phone error."
+  },
+  "red": {
+    "nativeGuardCommand": "rtk proxy node scripts/check-ios-app-check-bootstrap.mjs",
+    "guardExit": 1,
+    "missingChecks": [
+      "appCheckFactoryExactlyOnce",
+      "factoryBeforeFirebase",
+      "swiftBridgeImportsAppCheck",
+      "officialPluginConfigured",
+      "orderGuardConfigured"
+    ],
+    "testCommand": "rtk proxy node --test scripts/ios-app-check-bootstrap.test.mjs",
+    "result": "1 failed,2 passed before correction; actual generated native startup test failed."
+  },
+  "fix": {
+    "persistentConfig": "Official @react-native-firebase/app-check plus local Swift ordering normalizer after it.",
+    "swift": "RNFBAppCheckModule.sharedInstance() before exactly one FirebaseApp.configure(); bridge imports RNFBAppCheckModule.h.",
+    "sdkPluginCaution": "Installed RNFB Swift plugin can append a second Firebase configure after the app plugin block. Local Expo appDelegate mod normalizes that output; node_modules unchanged.",
+    "scope": "Native startup only; JS runtime, palette, Auth users, database, IAM, AppCheck enforcement and provider registration unchanged."
+  },
+  "green": {
+    "nativeGuard": "All6 checks pass",
+    "bootstrapTests": "8 passed; covers actual generated entrypoint, persistent plugin config, installed official plugin output plus guard, actual Expo mod, idempotence and invalid shape denial.",
+    "mobileTests": "388 tests/38 files passed at23:52:57KST; duration3.70s",
+    "typecheck": "passed",
+    "colorAndBootstrapTests": "24 passed"
+  },
+  "deviceDiagnostics": {
+    "usbInitiallyUnavailableThenConnected": true,
+    "developerMode": false,
+    "devicectlLaunch": "Not performed: CoreDevice reports Developer Mode disabled.",
+    "console": "Console exact-process app capture produced no relevant messages. Streaming stopped and temporary Include Info option restored; Debug never enabled.",
+    "cloudLogging": "Existing service account read returned403; no IAM expansion.",
+    "qualification": "No real-device error code or successful token acquisition proven.",
+    "ownerInstalledBuildObserved": "App Store Connect internal tester record confirms1.0.0(8), iPhone12/iOS26.5.2, before build9 assignment."
+  },
+  "build": {
+    "candidate": 9,
+    "version": "1.0.0",
+    "archive": "completed",
+    "artifact": {
+      "archive": "/Users/jaeman/Library/Developer/Xcode/Archives/2026-10-19/app 10-19-26, 11.56 PM.xcarchive",
+      "app": "/Users/jaeman/Library/Developer/Xcode/Archives/2026-10-19/app 10-19-26, 11.56 PM.xcarchive/Products/Applications/app.app",
+      "build": "9",
+      "version": "1.0.0",
+      "bundle": "com.jaemani.surisurimasuri",
+      "googleAppId": "1:857380792687:ios:a57cb2b49ef299bb40a09a",
+      "googleBundleMatches": true,
+      "motion": true,
+      "signature": "deep strict passed",
+      "appAttest": "production",
+      "push": "production",
+      "debuggable": false,
+      "hashes": {
+        "app": "314ca6ef2901a3e258bda09e0ce845b4e02d8599cfba4cd9bfce12c6020d571c",
+        "main.jsbundle": "cf29c95e77c4e38e31736418421e8bd3e0b4969d8f214375f92075b8131e1273",
+        "Assets.car": "4e36b921087e103343c46bd6832d09e00771693b68fd739458bafbbb731386b8",
+        "AppIcon60x60@2x.png": "0daec196c01ed599c4a421d1d994a7994e4c1e573e33c2566548c2937fe69930"
+      }
+    },
+    "uploaded": true,
+    "uploadDate": "2026-10-20",
+    "uploadedAtLocal": "00:00 Asia/Seoul",
+    "distribution": "TestFlight Internal Only",
+    "appStoreProcessing": "Complete; Ready to Test before assignment, Testing after assignment and independent reload",
+    "internalGroupAssigned": true,
+    "physicalRecoveryVerified": false,
+    "unchangedFromBuild8": {
+      "mainJsBundle": true,
+      "compiledLogo": true,
+      "compiledAssets": true
+    },
+    "warning": "Upload completed with warnings: hermesvm.framework dSYM missing for UUID BE274A23-47CC-3F5A-9E98-8474553DF5A8. Binary accepted; crash-symbolication follow-up remains.",
+    "internalGroup": {
+      "name": "출시 전 아이폰 점검",
+      "id": "add0d636-876c-4268-aa83-738c1ada3d5e",
+      "testers": 1,
+      "builds": 3,
+      "build9Status": "Testing; expires in90days",
+      "persistedAfterReload": true,
+      "externalTestersAdded": false,
+      "publicLinkCreated": false
+    },
+    "exportCompliance": {
+      "saved": true,
+      "answer": "None of the algorithms mentioned above",
+      "basis": "No changes to cryptographic implementation versus verified build8; platform-provided networking security and hashes/UUIDs only. No new agreement or certification checkbox presented."
+    }
+  },
+  "publicReview": "held",
+  "next": "Owner asked to update to1.0.0(9) and report home vs exact error. Actual AppCheck/Firebase home recovery remains unverified; do not mark incident resolved or submit public review.",
+  "incident": "../incidents/2026-10-19-sev2-native-post-auth-initialization.md",
+  "update": "../product-updates/UPD-20261019-21-native-appcheck-bootstrap.json"
+}
