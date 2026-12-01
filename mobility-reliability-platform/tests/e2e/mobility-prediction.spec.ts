@@ -1,0 +1,22 @@
+import { test, expect } from '@playwright/test';
+test('compares mobility scenarios and opens a part-specific repair request', async ({ page }) => {
+  await page.goto('/?role=user');
+  await page.getByRole('button', { name: '점검·관리', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '이동량 기반 점검 예측' })).toBeVisible();
+  await expect(page.getByText('최근 30일 60km · 24일 이용')).toBeVisible();
+  await page.getByRole('radio', { name: '이동량 증가', exact: true }).click();
+  await expect(page.getByText('최근 30일 180km · 24일 이용')).toBeVisible();
+  await page.getByRole('heading', { name: '이동량 기반 점검 예측' }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: '/tmp/surisuri-mobility-increased.png' });
+  await page.getByRole('radio', { name: '수리 후', exact: true }).click();
+  await expect(page.getByText('마지막 수리 3일 전 · 이전 수리 3건')).toHaveCount(2);
+  await page.getByRole('button', { name: '이동·수리 데이터 보기' }).click();
+  await expect(page.getByText(/mock 120대의 일별/)).toBeVisible();
+  await expect(page.getByText(/배터리는 수리하지 않았으므로/)).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole('heading', { name: '이동량 기반 점검 예측' }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: '/tmp/surisuri-mobility-after-repair.png' });
+  await page.getByRole('button', { name: '타이어·바퀴 상담 요청', exact: true }).click();
+  await expect(page.getByRole('radio', { name: '바퀴·타이어', exact: true })).toHaveAttribute('aria-checked', 'true');
+});

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { initializeApp, deleteApp, type App } from 'firebase-admin/app';
 import { Timestamp, getFirestore, type Firestore } from 'firebase-admin/firestore';
@@ -31,7 +31,7 @@ async function seed(tenantId: string) {
   await tenant.collection('people').doc('person-1').set({ tenant_id: tenantId, person_id: 'person-1' });
   await tenant.collection('devices').doc('device-1').set({ tenant_id: tenantId, device_id: 'device-1' });
   await tenant.collection('deviceAssignments').doc('assignment-1').set({ tenant_id: tenantId, person_id: 'person-1', device_id: 'device-1', status: 'active' });
-  await tenant.collection('memberships').doc('repairer-1').set({ tenant_id: tenantId, firebase_uid: 'repairer-1', roles: ['repairer'], status: 'active', valid_from: Timestamp.fromMillis(Date.now() - 60_000) });
+  await tenant.collection('memberships').doc('repairer-1').set({ tenant_id: tenantId, firebase_uid: 'repairer-1', repair_station_id: 'station-1', roles: ['repairer'], status: 'active', valid_from: Timestamp.fromMillis(Date.now() - 60_000) });
   await tenant.collection('repairStations').doc('station-1').set({ tenant_id: tenantId, repair_station_id: 'station-1', status: 'active' });
   await tenant.collection('subsidyPolicies').doc('policy-1').set({ tenant_id: tenantId, policy_version_id: 'policy-1', status: 'active' });
 }
@@ -70,6 +70,26 @@ describe('Firestore command adapter', () => {
     expect(rejected?.reason).toMatchObject({ code: 'REVISION_CONFLICT' });
   });
 
+  emulatorTest('never replays another identity or an unbound legacy receipt', async () => {
+    const tenantId = `tenant-${randomUUID()}`;
+    await seed(tenantId);
+    const store = new FirestoreDomainCommandStore(db);
+    const command = { beneficiaryId: 'person-1', deviceId: 'device-1', issueSummary: '점검', publicFundingInvolved: false };
+    const input = { command, idempotencyKey: 'same-key', bodyHash: bodyHash(command) };
+    const owner = { ...actor(tenantId, 'case_worker'), appId: 'ios-app' };
+    await store.createRepair({ ...input, actor: owner });
+    for (const other of [{ ...owner, uid: 'other-uid' }, { ...owner, appId: 'other-app' }]) {
+      await expect(store.createRepair({ ...input, actor: other })).rejects.toMatchObject({ code: 'IDEMPOTENCY_CONFLICT' });
+    }
+    const receipts = await db.collection(`tenants/${tenantId}/commandIdempotency`).get();
+    const legacy = receipts.docs[0]!.data();
+    delete legacy.actor_uid;
+    delete legacy.actor_app_id;
+    await receipts.docs[0]!.ref.set(legacy);
+    await expect(store.createRepair({ ...input, actor: owner })).rejects.toMatchObject({ code: 'IDEMPOTENCY_CONFLICT' });
+    expect((await db.collection(`tenants/${tenantId}/repairWorkOrders`).get()).size).toBe(1);
+  });
+
   emulatorTest('enforces repairer assignment and stores a person-scoped subsidy ledger', async () => {
     const tenantId = `tenant-${randomUUID()}`;
     await seed(tenantId);
@@ -95,6 +115,31 @@ describe('Firestore command adapter', () => {
     expect(entries.docs[0]?.data()).not.toHaveProperty('transactionId');
   });
 
+  emulatorTest.each([
+    ['stored Firebase UID mismatch', { firebase_uid: 'other-repairer' }],
+    ['inactive membership', { status: 'revoked' }],
+    ['expired membership', { valid_to: Timestamp.fromMillis(Date.now() - 1_000) }],
+    ['malformed membership expiry', { valid_to: 'not-a-date' }],
+    ['not-yet-valid membership', { valid_from: Timestamp.fromMillis(Date.now() + 60_000) }],
+    ['membership without repairer role', { roles: ['beneficiary'] }],
+    ['different repair-station affiliation', { repair_station_id: 'station-other' }],
+    ['stored tenant mismatch', { tenant_id: 'other-tenant' }],
+  ])('fails closed when assignment targets a repairer with %s', async (_label, invalidMembership) => {
+    const tenantId = `tenant-${randomUUID()}`;
+    await seed(tenantId);
+    const store = new FirestoreDomainCommandStore(db);
+    const created = await create(store, tenantId, `create-invalid-repairer-${_label}`);
+    await store.transitionRepair({ actor: actor(tenantId, 'case_worker'), command: { repairRequestId: created.resourceId, toStatus: 'under_review', expectedRevision: 1 }, idempotencyKey: `review-invalid-repairer-${_label}`, bodyHash: 'review' });
+    await db.doc(`tenants/${tenantId}/memberships/repairer-1`).update(invalidMembership);
+
+    await expect(store.transitionRepair({
+      actor: actor(tenantId, 'case_worker'),
+      command: { repairRequestId: created.resourceId, toStatus: 'assigned', expectedRevision: 2, repairStationId: 'station-1', repairerFirebaseUid: 'repairer-1' },
+      idempotencyKey: `assign-invalid-repairer-${_label}`,
+      bodyHash: 'assign',
+    })).rejects.toMatchObject({ code: 'REPAIRER_NOT_FOUND' });
+  });
+
   emulatorTest('fails closed across tenant and account-person boundaries', async () => {
     const tenantId = `tenant-${randomUUID()}`;
     await seed(tenantId);
@@ -104,6 +149,121 @@ describe('Firestore command adapter', () => {
     const command = { beneficiaryId: 'person-1', deviceId: 'device-1', issueSummary: '점검 필요', publicFundingInvolved: false };
     await db.doc(`tenants/${tenantId}/devices/device-1`).delete();
     await expect(store.createRepair({ actor: actor(tenantId, 'case_worker'), command, idempotencyKey: 'cross-tenant-001', bodyHash: bodyHash(command) })).rejects.toSatisfy((error: unknown) => error instanceof DomainCommandError && error.code === 'DEVICE_NOT_FOUND');
+  });
+
+  emulatorTest('persists canonical app installation and server-bound telemetry trip fields', async () => {
+    const tenantId = `tenant-${randomUUID()}`;
+    await seed(tenantId);
+    const now = Date.now();
+    const uid = 'beneficiary-telemetry-1';
+    const appId = 'ios-app-1';
+    const tenant = db.collection('tenants').doc(tenantId);
+    await tenant.collection('memberships').doc(uid).set({
+      tenant_id: tenantId,
+      firebase_uid: uid,
+      person_id: 'person-1',
+      roles: ['beneficiary'],
+      status: 'active',
+      valid_from: Timestamp.fromMillis(now - 60_000),
+    });
+    await tenant.collection('deviceAssignments').doc('assignment-1').update({
+      assignment_id: 'assignment-1',
+      assignment_type: 'primary_user',
+      valid_from: Timestamp.fromMillis(now - 60_000),
+    });
+    await tenant.collection('consentRevisions').doc('consent-1').set({
+      tenant_id: tenantId,
+      consent_revision_id: 'consent-1',
+      person_id: 'person-1',
+      purpose_code: 'precise_location',
+      status: 'granted',
+      granted_at: Timestamp.fromMillis(now - 30_000),
+    });
+    const consentStateId = createHash('sha256')
+      .update('person-1\u001fprecise_location')
+      .digest('hex');
+    await tenant.collection('consentStates').doc(consentStateId).set({
+      tenant_id: tenantId,
+      person_id: 'person-1',
+      purpose_code: 'precise_location',
+      current_revision_id: 'consent-1',
+      status: 'granted',
+      effective_at: Timestamp.fromMillis(now - 30_000),
+    });
+
+    const store = new FirestoreDomainCommandStore(db);
+    const beneficiary = { ...actor(tenantId, 'beneficiary', uid, 'person-1'), appId };
+    await store.registerAppInstallation({
+      actor: beneficiary,
+      command: { installationId: 'installation-1' },
+      idempotencyKey: 'installation-1',
+      bodyHash: bodyHash({ installationId: 'installation-1' }),
+    });
+    const installation = await tenant.collection('appInstallations').doc('installation-1').get();
+    expect(installation.data()).toMatchObject({
+      tenant_id: tenantId,
+      installation_id: 'installation-1',
+      firebase_uid: uid,
+      app_check_app_id: appId,
+      status: 'active',
+    });
+    expect(installation.data()).not.toHaveProperty('app_id');
+    await expect(store.registerAppInstallation({
+      actor: { ...beneficiary, uid: 'other-beneficiary' },
+      command: { installationId: 'installation-1' },
+      idempotencyKey: 'installation-1',
+      bodyHash: bodyHash({ installationId: 'installation-1' }),
+    })).rejects.toMatchObject({ code: 'IDEMPOTENCY_CONFLICT' });
+
+    const command = {
+      deviceId: 'device-1',
+      clientSessionId: 'session-1',
+      installationId: 'installation-1',
+      consentRevisionId: 'consent-1',
+      captureMode: 'foreground' as const,
+    };
+    for (const [path, field, invalid, code] of [
+      [`memberships/${uid}`, 'valid_to', 'invalid', 'MEMBERSHIP_REQUIRED'],
+      ['deviceAssignments/assignment-1', 'valid_to', 'invalid', 'DEVICE_ASSIGNMENT_NOT_FOUND'],
+      ['deviceAssignments/assignment-1', 'assignment_id', 'other-id', 'DEVICE_ASSIGNMENT_NOT_FOUND'],
+      ['deviceAssignments/assignment-1', 'assignment_type', null, 'DEVICE_ASSIGNMENT_NOT_FOUND'],
+      ['deviceAssignments/assignment-1', 'assignment_type', 'unsupported', 'DEVICE_ASSIGNMENT_NOT_FOUND'],
+      ['consentRevisions/consent-1', 'expires_at', 'invalid', 'PRECISE_LOCATION_CONSENT_REQUIRED'],
+      [`consentStates/${consentStateId}`, 'expires_at', 'invalid', 'PRECISE_LOCATION_CONSENT_REQUIRED'],
+    ]) {
+      const ref = db.doc(`${tenant.path}/${path!}`);
+      const original = (await ref.get()).data()!;
+      await ref.update({ [field!]: invalid });
+      await expect(store.startTelemetryTrip({ actor: beneficiary, command, idempotencyKey: 'session-1', bodyHash: bodyHash(command) })).rejects.toMatchObject({ code });
+      expect((await tenant.collection('trips').get()).empty).toBe(true);
+      await ref.set(original);
+    }
+    const assignment = (await tenant.collection('deviceAssignments').doc('assignment-1').get()).data()!;
+    await tenant.collection('deviceAssignments').doc('assignment-2').set({ ...assignment, assignment_id: 'assignment-2' });
+    await expect(store.startTelemetryTrip({ actor: beneficiary, command, idempotencyKey: 'session-1', bodyHash: bodyHash(command) })).rejects.toMatchObject({ code: 'DEVICE_ASSIGNMENT_NOT_FOUND' });
+    await tenant.collection('deviceAssignments').doc('assignment-2').delete();
+    const started = await store.startTelemetryTrip({
+      actor: beneficiary,
+      command,
+      idempotencyKey: 'session-1',
+      bodyHash: bodyHash(command),
+    });
+    expect((await tenant.collection('trips').doc(started.resourceId).get()).data()).toMatchObject({
+      tenant_id: tenantId,
+      trip_id: started.resourceId,
+      device_assignment_id: 'assignment-1',
+      installation_id: 'installation-1',
+      client_session_id: 'session-1',
+      consent_revision_id: 'consent-1',
+      status: 'recording',
+    });
+    const ended = await store.endTelemetryTrip({
+      actor: beneficiary,
+      command: { tripId: started.resourceId, clientSessionId: 'session-1' },
+      idempotencyKey: started.resourceId,
+      bodyHash: bodyHash({ tripId: started.resourceId, clientSessionId: 'session-1' }),
+    });
+    expect(ended.status).toBe('ended');
   });
 
   emulatorTest('validates the repair station and materializes an immutable completed repair', async () => {

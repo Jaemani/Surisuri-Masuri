@@ -5,7 +5,6 @@ import { AppState } from 'react-native';
 import {
   isBackgroundLocationAvailable,
   isBackgroundLocationRunning,
-  restartBackgroundLocation,
   startBackgroundLocation,
   stopBackgroundLocation,
 } from './backgroundLocationRuntime';
@@ -17,11 +16,13 @@ import {
   getPendingUploadCount,
   getTelemetryDatabase,
   hasBackgroundTaskFailure,
+  prepareTripSessionIdentity,
   recordRejectedSample,
   startTripSession,
   stopTripSession,
   type TripSessionSummary,
 } from './database';
+import type { TelemetryCommandRepository } from '../product/repository';
 import {
   toPermissionState,
   type LocationPermissionState,
@@ -30,6 +31,12 @@ import {
   evaluateLocationSample,
   MAX_FUTURE_CLOCK_SKEW_MILLISECONDS,
 } from './samplePolicy';
+import { requestTelemetryUpload } from './telemetryUploadRuntime';
+import * as Crypto from 'expo-crypto';
+import { acceptsExplicitCapture, currentTelemetryAccount, enableExplicitCapture, suspendTelemetryAuthority, telemetryAuthorityGeneration } from './privacyRuntime';
+import { PRECISE_LOCATION_POLICY_VERSION, flushConsentRevocation, queueConsentRevocation } from './consentOutbox';
+import { consentOutboxStorage, isLocalConsentRevoked, markLocalConsentGranted } from './consentStorage';
+import { flushTripEnds, queueTripEnd } from './tripEndOutbox';
 
 export type { TripSessionSummary } from './database';
 
@@ -52,7 +59,12 @@ export type TripRecorderState = {
   activeSession: TripSessionSummary | null;
   lastCompletedSession: TripSessionSummary | null;
   pendingUploadCount: number;
-  errorCode: 'database_unavailable' | 'location_services_disabled' | 'capture_failed' | null;
+  errorCode:
+    | 'database_unavailable'
+    | 'location_services_disabled'
+    | 'precise_location_consent_required'
+    | 'capture_failed'
+    | null;
 };
 
 const initialState: TripRecorderState = {
@@ -73,12 +85,19 @@ const FOREGROUND_LOCATION_OPTIONS: Location.LocationOptions = {
   distanceInterval: 5,
 };
 
-export function useTripRecorder() {
+export function useTripRecorder(telemetry?: TelemetryCommandRepository) {
   const [state, setState] = useState<TripRecorderState>(initialState);
   const subscriptionRef = useRef<Location.LocationSubscription | null>(null);
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
   const captureGuardRef = useRef(new CaptureGuard());
   const lastAcceptedTimestampRef = useRef<number | null>(null);
+  const isCurrentAccount = useCallback(() => !telemetry || Boolean(telemetry.getOwnerUid?.() && telemetry.getOwnerUid() === currentTelemetryAccount()), [telemetry]);
+  const flushRevocation = useCallback(async () => {
+    const uid = telemetry?.getOwnerUid?.();
+    if (!uid || !telemetry?.manageConsent) return;
+    await flushConsentRevocation(consentOutboxStorage, uid, isCurrentAccount,
+      (entry) => telemetry.manageConsent!('revoke', entry.policyVersion, entry.idempotencyKey));
+  }, [telemetry, isCurrentAccount]);
 
   const refreshRuntimeState = useCallback(async (recoverColdLaunch = false) => {
     const [
@@ -105,27 +124,10 @@ export function useTripRecorder() {
       ? toPermissionState(backgroundPermissionResponse)
       : 'checking';
     let backgroundRunning = detectedBackgroundRunning;
-    let backgroundRecoveryFailed = false;
-
-    if (
-      recoverColdLaunch &&
-      backgroundRunning &&
-      activeSession &&
-      normalizedBackgroundPermission === 'granted' &&
-      !backgroundTaskFailed
-    ) {
-      try {
-        await restartBackgroundLocation();
-        backgroundRunning = true;
-      } catch {
-        backgroundRunning = false;
-        backgroundRecoveryFailed = true;
-      }
-    }
 
     if (
       backgroundRunning &&
-      (!activeSession ||
+      (recoverColdLaunch || !activeSession || !acceptsExplicitCapture(activeSession.sessionId) || !isCurrentAccount() ||
         normalizedBackgroundPermission !== 'granted' ||
         backgroundTaskFailed)
     ) {
@@ -157,10 +159,10 @@ export function useTripRecorder() {
         lastCompletedSession: current.lastCompletedSession,
         pendingUploadCount,
         errorCode:
-          backgroundTaskFailed || backgroundRecoveryFailed ? 'capture_failed' : null,
+          backgroundTaskFailed ? 'capture_failed' : null,
       };
     });
-  }, []);
+  }, [isCurrentAccount]);
 
   const refreshPendingCount = useCallback(async () => {
     const pendingUploadCount = await getPendingUploadCount();
@@ -175,6 +177,9 @@ export function useTripRecorder() {
         await getTelemetryDatabase();
         if (cancelled) return;
         await refreshRuntimeState(true);
+        await flushRevocation();
+        if (telemetry) void flushTripEnds(telemetry).catch(() => undefined);
+        void requestTelemetryUpload().then(refreshPendingCount).catch(() => undefined);
       } catch {
         if (!cancelled) {
           setState((current) => ({
@@ -189,19 +194,34 @@ export function useTripRecorder() {
     void initialize();
     const appStateSubscription = AppState.addEventListener('change', (nextState) => {
       if (nextState !== 'active') return;
+      void flushRevocation().catch(() => undefined);
+      if (telemetry) void flushTripEnds(telemetry).catch(() => undefined);
+      if (isCurrentAccount()) void requestTelemetryUpload().then(refreshPendingCount).catch(() => undefined);
       void refreshRuntimeState().catch(() => {
         setState((current) => ({ ...current, errorCode: 'capture_failed' }));
       });
     });
+    // Native JavaScript timers do not wake a terminated app. While it is open,
+    // retry durable privacy/lifecycle commands after a connection returns.
+    const retryTimer = setInterval(() => {
+      if (AppState.currentState !== 'active' || !isCurrentAccount()) return;
+      void flushRevocation().then(async () => {
+        if (telemetry) await flushTripEnds(telemetry);
+      }).catch(() => undefined);
+      void requestTelemetryUpload().then(refreshPendingCount).catch(() => undefined);
+    }, 30_000);
 
     return () => {
       cancelled = true;
+      clearInterval(retryTimer);
       appStateSubscription.remove();
       captureGuardRef.current.closeCapture();
+      suspendTelemetryAuthority();
       subscriptionRef.current?.remove();
       subscriptionRef.current = null;
+      void stopBackgroundLocation().catch(() => undefined);
     };
-  }, [refreshRuntimeState]);
+  }, [flushRevocation, isCurrentAccount, refreshPendingCount, refreshRuntimeState, telemetry]);
 
   const requestPermission = useCallback(async (): Promise<boolean> => {
     try {
@@ -239,7 +259,7 @@ export function useTripRecorder() {
         subscription = await Location.watchPositionAsync(
           FOREGROUND_LOCATION_OPTIONS,
           (location) => {
-            if (!captureGuardRef.current.acceptsCallback(captureGeneration)) return;
+            if (!captureGuardRef.current.acceptsCallback(captureGeneration) || !acceptsExplicitCapture(session.sessionId) || !isCurrentAccount()) return;
             const evaluation = evaluateLocationSample(
               {
                 latitude: location.coords.latitude,
@@ -266,6 +286,7 @@ export function useTripRecorder() {
 
             writeQueueRef.current = writeQueueRef.current
               .then(async () => {
+                if (!acceptsExplicitCapture(session.sessionId) || !isCurrentAccount()) return;
                 if (evaluation.accepted) {
                   const activeSession = await appendLocationSample(
                     session.sessionId,
@@ -283,6 +304,7 @@ export function useTripRecorder() {
                 }
               })
               .catch(() => {
+                suspendTelemetryAuthority();
                 captureGuardRef.current.closeCapture();
                 subscriptionRef.current?.remove();
                 subscriptionRef.current = null;
@@ -297,6 +319,7 @@ export function useTripRecorder() {
           () => {
             if (!captureGuardRef.current.acceptsCallback(captureGeneration)) return;
             runtimeFailed = true;
+            suspendTelemetryAuthority();
             captureGuardRef.current.closeCapture();
             subscriptionRef.current?.remove();
             subscriptionRef.current = null;
@@ -313,7 +336,7 @@ export function useTripRecorder() {
         throw error;
       }
 
-      if (runtimeFailed) {
+      if (runtimeFailed || !acceptsExplicitCapture(session.sessionId) || !isCurrentAccount()) {
         subscription.remove();
         throw new Error('LOCATION_WATCH_RUNTIME_FAILED');
       }
@@ -327,11 +350,14 @@ export function useTripRecorder() {
         errorCode: null,
       }));
     },
-    [],
+    [isCurrentAccount],
   );
 
   const beginCapture = useCallback(
     async (session: TripSessionSummary) => {
+      const generation = telemetryAuthorityGeneration();
+      if (!isCurrentAccount()) throw new Error('TELEMETRY_ACCOUNT_CHANGED');
+      enableExplicitCapture(session.sessionId);
       if (!(await Location.hasServicesEnabledAsync())) {
         setState((current) => ({
           ...current,
@@ -352,9 +378,15 @@ export function useTripRecorder() {
         backgroundPermission,
       }));
 
+      if (!isCurrentAccount() || generation !== telemetryAuthorityGeneration()) throw new Error('CAPTURE_CANCELLED');
+
       if (backgroundAvailable && backgroundPermission === 'granted') {
         await clearBackgroundTaskFailure();
         await startBackgroundLocation();
+        if (!isCurrentAccount() || generation !== telemetryAuthorityGeneration()) {
+          await stopBackgroundLocation();
+          throw new Error('CAPTURE_CANCELLED');
+        }
         setState((current) => ({
           ...current,
           phase: 'recording',
@@ -367,11 +399,12 @@ export function useTripRecorder() {
 
       await beginForegroundCapture(session);
     },
-    [beginForegroundCapture],
+    [beginForegroundCapture, isCurrentAccount],
   );
 
   const enableBackground = useCallback(async () => {
-    if (state.phase === 'busy') return;
+    // This setting never starts or resumes a stopped session.
+    if (!state.activeSession || state.phase !== 'recording' || !acceptsExplicitCapture(state.activeSession.sessionId) || !isCurrentAccount()) return;
     if (!captureGuardRef.current.tryBeginOperation()) return;
     setState((current) => ({ ...current, phase: 'busy', errorCode: null }));
 
@@ -396,7 +429,7 @@ export function useTripRecorder() {
         backgroundPermission,
       }));
 
-      if (backgroundPermission !== 'granted' || !state.activeSession) {
+      if (backgroundPermission !== 'granted' || !state.activeSession || !acceptsExplicitCapture(state.activeSession.sessionId) || !isCurrentAccount()) {
         await refreshRuntimeState();
         return;
       }
@@ -409,6 +442,8 @@ export function useTripRecorder() {
       await startBackgroundLocation();
       await refreshRuntimeState();
     } catch {
+      suspendTelemetryAuthority();
+      await stopBackgroundLocation().catch(() => undefined);
       setState((currentState) => ({
         ...currentState,
         phase: currentState.activeSession ? 'ready_to_resume' : 'idle',
@@ -418,7 +453,7 @@ export function useTripRecorder() {
     } finally {
       captureGuardRef.current.endOperation();
     }
-  }, [refreshRuntimeState, requestPermission, state.activeSession, state.phase]);
+  }, [refreshRuntimeState, requestPermission, state.activeSession, state.phase, isCurrentAccount]);
 
   const start = useCallback(async () => {
     if (state.phase === 'busy' || state.phase === 'recording') return;
@@ -426,22 +461,83 @@ export function useTripRecorder() {
     setState((current) => ({ ...current, phase: 'busy', errorCode: null }));
 
     let createdSession: TripSessionSummary | null = null;
+    const generation = telemetryAuthorityGeneration();
+    const assertStart = () => { if (!isCurrentAccount() || generation !== telemetryAuthorityGeneration()) throw new Error('CAPTURE_CANCELLED'); };
     try {
+      if (!isCurrentAccount()) throw new Error('TELEMETRY_ACCOUNT_CHANGED');
+      await flushRevocation();
+      assertStart();
+      if (telemetry) {
+        if (!telemetry.manageConsent) throw new Error('CONSENT_API_REQUIRED');
+        await telemetry.manageConsent('grant', PRECISE_LOCATION_POLICY_VERSION, Crypto.randomUUID());
+        assertStart();
+        await markLocalConsentGranted();
+        assertStart();
+      }
       if (!(await requestPermission())) {
         setState((current) => ({ ...current, phase: 'idle' }));
         return;
       }
+      assertStart();
 
-      createdSession = await startTripSession();
+      if (telemetry) {
+        const scope = telemetry.getScope();
+        if (!scope) {
+          setState((current) => ({
+            ...current,
+            phase: 'idle',
+            errorCode: 'precise_location_consent_required',
+          }));
+          return;
+        }
+        const identity = await prepareTripSessionIdentity();
+        await telemetry.registerInstallation(identity.installationId);
+        const backgroundAvailable = await isBackgroundLocationAvailable();
+        const backgroundPermission = backgroundAvailable
+          ? toPermissionState(await Location.getBackgroundPermissionsAsync())
+          : 'checking';
+        const captureMode =
+          backgroundAvailable && backgroundPermission === 'granted'
+            ? 'background'
+            : 'foreground';
+        const remote = await telemetry.startTrip({ ...identity, captureMode });
+        try {
+          assertStart();
+          createdSession = await startTripSession({
+            ...identity,
+            tenantId: remote.tenantId,
+            deviceId: remote.deviceId,
+            tripId: remote.tripId,
+            consentRevisionId: remote.consentRevisionId,
+          });
+        } catch (error) {
+          await telemetry.endTrip({
+            tripId: remote.tripId,
+            clientSessionId: identity.clientSessionId,
+          }).catch(() => undefined);
+          throw error;
+        }
+      } else {
+        createdSession = await startTripSession();
+      }
       setState((current) => ({ ...current, activeSession: createdSession }));
+      assertStart();
       await beginCapture(createdSession);
       await refreshPendingCount();
     } catch (error) {
+      suspendTelemetryAuthority();
+      await stopBackgroundLocation().catch(() => undefined);
       let stoppedFailedSession = false;
       if (createdSession && error instanceof Error && error.message !== 'LOCATION_SERVICES_DISABLED') {
         await stopTripSession(createdSession.sessionId, 'watch_start_failed')
-          .then(() => {
+          .then(async (stopped) => {
             stoppedFailedSession = true;
+            if (telemetry && stopped.serverTripId) {
+              await telemetry.endTrip({
+                tripId: stopped.serverTripId,
+                clientSessionId: stopped.sessionId,
+              }).catch(() => undefined);
+            }
           })
           .catch(() => undefined);
       }
@@ -458,7 +554,7 @@ export function useTripRecorder() {
     } finally {
       captureGuardRef.current.endOperation();
     }
-  }, [beginCapture, refreshPendingCount, requestPermission, state.phase]);
+  }, [beginCapture, flushRevocation, isCurrentAccount, refreshPendingCount, requestPermission, state.phase, telemetry]);
 
   const resume = useCallback(async () => {
     if (!state.activeSession || state.phase === 'busy' || state.phase === 'recording') {
@@ -466,14 +562,20 @@ export function useTripRecorder() {
     }
     if (!captureGuardRef.current.tryBeginOperation()) return;
     setState((current) => ({ ...current, phase: 'busy', errorCode: null }));
+    const generation = telemetryAuthorityGeneration();
 
     try {
+      const scope = telemetry?.refreshScope ? await telemetry.refreshScope() : telemetry?.getScope();
+      if (!isCurrentAccount() || await consentOutboxStorage.read() || await isLocalConsentRevoked() || telemetry && (!scope || scope.consentRevisionId !== state.activeSession.consentRevisionId)) throw new Error('PRECISE_LOCATION_CONSENT_REQUIRED');
       if (!(await requestPermission())) {
         setState((current) => ({ ...current, phase: 'ready_to_resume' }));
         return;
       }
+      if (!isCurrentAccount() || generation !== telemetryAuthorityGeneration()) throw new Error('CAPTURE_CANCELLED');
       await beginCapture(state.activeSession);
     } catch {
+      suspendTelemetryAuthority();
+      await stopBackgroundLocation().catch(() => undefined);
       setState((current) => ({
         ...current,
         phase: 'ready_to_resume',
@@ -486,13 +588,14 @@ export function useTripRecorder() {
     } finally {
       captureGuardRef.current.endOperation();
     }
-  }, [beginCapture, requestPermission, state.activeSession, state.phase]);
+  }, [beginCapture, isCurrentAccount, requestPermission, state.activeSession, state.phase, telemetry]);
 
   const stop = useCallback(async () => {
     if (!state.activeSession || state.phase === 'busy') return;
     if (!captureGuardRef.current.tryBeginOperation()) return;
     setState((current) => ({ ...current, phase: 'busy', errorCode: null }));
     captureGuardRef.current.closeCapture();
+    suspendTelemetryAuthority();
     subscriptionRef.current?.remove();
     subscriptionRef.current = null;
 
@@ -500,6 +603,12 @@ export function useTripRecorder() {
       await stopBackgroundLocation();
       await writeQueueRef.current;
       const stopped = await stopTripSession(state.activeSession.sessionId, 'user_stopped');
+      if (telemetry && stopped.serverTripId) {
+        const uid = telemetry.getOwnerUid?.();
+        if (uid && isCurrentAccount()) await queueTripEnd(uid, stopped.serverTripId, stopped.sessionId);
+        void flushTripEnds(telemetry).catch(() => undefined);
+      }
+      void requestTelemetryUpload().then(refreshPendingCount).catch(() => undefined);
       const pendingUploadCount = await getPendingUploadCount();
       setState((current) => ({
         ...current,
@@ -520,7 +629,38 @@ export function useTripRecorder() {
     } finally {
       captureGuardRef.current.endOperation();
     }
-  }, [state.activeSession, state.phase]);
+  }, [isCurrentAccount, refreshPendingCount, state.activeSession, state.phase, telemetry]);
 
-  return { state, start, resume, stop, enableBackground, refresh: refreshRuntimeState };
+  const suspendCapture = useCallback(async () => {
+    // No upload/end request here: suspension must work even without networking.
+    captureGuardRef.current.closeCapture();
+    suspendTelemetryAuthority();
+    subscriptionRef.current?.remove();
+    subscriptionRef.current = null;
+    setState((current) => ({ ...current, activeSession: null, captureMode: null, phase: 'idle' }));
+    await stopBackgroundLocation();
+    await writeQueueRef.current;
+    const active = await getActiveTripSession();
+    if (active) {
+      await stopTripSession(active.sessionId, 'user_stopped');
+      const uid = telemetry?.getOwnerUid?.();
+      if (uid && active.serverTripId && isCurrentAccount()) await queueTripEnd(uid, active.serverTripId, active.sessionId);
+    }
+    setState((current) => ({ ...current, activeSession: null, captureMode: null, phase: 'idle' }));
+  }, [telemetry, isCurrentAccount]);
+
+  const revokeConsent = useCallback(async () => {
+    // Local OFF precedes persistence or any network work, including offline failure.
+    try {
+      await suspendCapture().catch(() => undefined);
+      const uid = telemetry?.getOwnerUid?.();
+      if (!uid || !isCurrentAccount()) throw new Error('CONSENT_ACCOUNT_MISMATCH');
+      await queueConsentRevocation(consentOutboxStorage, uid, Crypto.randomUUID);
+      await flushRevocation();
+    } catch {
+      setState((current) => ({ ...current, errorCode: 'precise_location_consent_required' }));
+    }
+  }, [suspendCapture, telemetry, isCurrentAccount, flushRevocation]);
+
+  return { state, start, resume, stop, suspendCapture, revokeConsent, enableBackground, refresh: refreshRuntimeState };
 }

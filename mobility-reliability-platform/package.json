@@ -4,8 +4,19 @@
   "private": true,
   "packageManager": "pnpm@11.8.0",
   "scripts": {
+    "check:app-store": "node scripts/check-app-store-readiness.mjs",
+    "booth:build": "node scripts/build-booth.mjs",
+    "booth:smoke": "node scripts/booth-smoke.mjs",
+    "booth:assets": "node scripts/retired-booth-guard.mjs",
+    "booth:package": "node scripts/retired-booth-guard.mjs",
+    "booth:capture": "node scripts/retired-booth-guard.mjs",
+    "booth:publish": "node scripts/retired-booth-guard.mjs",
+    "booth:deploy": "node scripts/retired-booth-guard.mjs",
     "build": "pnpm -r --if-present build",
-    "check": "pnpm check:docs && pnpm -r --if-present check",
+    "check": "pnpm check:design && pnpm check:ios-config && pnpm check:docs && pnpm -r --if-present check",
+    "check:ios-config": "node --test scripts/ios-app-check-bootstrap.test.mjs",
+    "check:ios-bootstrap": "node scripts/check-ios-app-check-bootstrap.mjs",
+    "check:design": "node scripts/generate-design-tokens.mjs --check && node --test scripts/design-tokens.test.mjs",
     "check:docs": "node scripts/check-doc-links.mjs && node scripts/check-doc-integrity.mjs",
     "check:firebase": "pnpm --filter @mobility-reliability/firebase-rules test",
     "doctor": "node scripts/doctor.mjs",
@@ -15,6 +26,9 @@
     "test:e2e:update": "playwright test --update-snapshots"
   },
   "devDependencies": {
-    "@playwright/test": "^1.62.1"
+    "@playwright/test": "^1.62.1",
+    "jsqr": "1.4.0",
+    "pngjs": "7.0.0",
+    "qrcode": "1.5.4"
   }
 }

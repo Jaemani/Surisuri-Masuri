@@ -18,7 +18,9 @@ import {
 
 const projectId = 'demo-mobility-reliability';
 const consentStateDocumentId = 'a'.repeat(64);
-const rulesPath = new URL('../../../firestore.rules', import.meta.url);
+// Historical compatibility regression only. The production boundary is tested
+// separately in production-server-projections.test.js against firebase.json.
+const rulesPath = new URL('./fixtures/historical-canonical-client.rules', import.meta.url);
 const storageRulesPath = new URL('../../../storage.rules', import.meta.url);
 
 let testEnvironment;
@@ -90,7 +92,7 @@ afterAll(async () => {
   await testEnvironment.cleanup();
 });
 
-describe('canonical membership authorization', () => {
+describe('HISTORICAL NOT PRODUCTION: canonical membership authorization', () => {
   test('an active member may get its tenant, own membership, and part catalog only through explicit reads', async () => {
     await seedMembership('tenant-a', 'member-a', {
       roles: ['beneficiary', 'guardian']
@@ -224,7 +226,7 @@ describe('canonical membership authorization', () => {
   });
 });
 
-describe('least-privilege client read boundary', () => {
+describe('HISTORICAL NOT PRODUCTION: least-privilege client read boundary', () => {
   test('a beneficiary may get and query only records related to its own person_id', async () => {
     await seedMembership('tenant-a', 'member-a', {
       roles: ['beneficiary'],
@@ -393,14 +395,14 @@ describe('least-privilege client read boundary', () => {
       ['people/person-b', { person_id: 'person-b' }],
       ['trips/trip-b', { person_id: 'person-b' }],
       ['devices/device-1', {}],
-      ['devices/device-1/state/current', {}],
+      ['devices/device-1/state/current', { device_id: 'device-1' }],
       ['componentInstallations/component-1', {}],
       ['repairs/repair-1', {}],
-      ['repairs/repair-1/items/item-1', {}],
+      ['repairs/repair-1/items/item-1', { repair_id: 'repair-1' }],
       ['inspections/inspection-1', {}],
-      ['inspections/inspection-1/observations/observation-1', {}],
+      ['inspections/inspection-1/observations/observation-1', { inspection_id: 'inspection-1' }],
       ['alerts/alert-b', { person_id: 'person-b' }],
-      ['alerts/alert-b/deliveries/delivery-1', {}],
+      ['alerts/alert-b/deliveries/delivery-1', { alert_id: 'alert-b' }],
       ['modelPredictions/prediction-1', {}],
       ['evidenceFacts/fact-1', {}],
       ['reportRuns/report-1', {
@@ -512,7 +514,121 @@ describe('least-privilege client read boundary', () => {
   );
 });
 
-describe('device current-state projector boundary', () => {
+describe('HISTORICAL NOT PRODUCTION: nested operational document scope', () => {
+  const validChildren = [
+    [
+      'devices/device-1/state/current',
+      { device_id: 'device-1' }
+    ],
+    [
+      'repairs/repair-1/items/item-1',
+      { repair_id: 'repair-1' }
+    ],
+    [
+      'repairWorkOrders/work-1/statusHistory/event-1',
+      { aggregate_type: 'repair', aggregate_id: 'work-1' }
+    ],
+    [
+      'subsidyAccounts/account-1/transactions/transaction-1',
+      { account_id: 'account-1' }
+    ],
+    [
+      'inspections/inspection-1/observations/observation-1',
+      { inspection_id: 'inspection-1' }
+    ],
+    [
+      'alerts/alert-1/deliveries/delivery-1',
+      { alert_id: 'alert-1' }
+    ]
+  ];
+
+  test('operational staff reads canonical children with exact tenant and parent bindings', async () => {
+    await seedMembership('tenant-a', 'case-worker', {
+      roles: ['case_worker'],
+      personId: 'worker-person'
+    });
+    for (const [path, data] of validChildren) {
+      await seedDocument(`tenants/tenant-a/${path}`, {
+        tenant_id: 'tenant-a',
+        ...data
+      });
+    }
+
+    const db = testEnvironment.authenticatedContext('case-worker').firestore();
+    for (const [path] of validChildren) {
+      await assertSucceeds(getDoc(doc(db, `tenants/tenant-a/${path}`)));
+    }
+  });
+
+  test('operational staff cannot read a child whose stored tenant disagrees with its path', async () => {
+    await seedMembership('tenant-a', 'case-worker', {
+      roles: ['case_worker'],
+      personId: 'worker-person'
+    });
+    for (const [path, data] of validChildren) {
+      await seedDocument(`tenants/tenant-a/${path}`, {
+        tenant_id: 'tenant-b',
+        ...data
+      });
+    }
+
+    const db = testEnvironment.authenticatedContext('case-worker').firestore();
+    for (const [path] of validChildren) {
+      await assertFails(getDoc(doc(db, `tenants/tenant-a/${path}`)));
+    }
+  });
+
+  test('operational staff cannot read a child whose parent identity disagrees with its path', async () => {
+    await seedMembership('tenant-a', 'case-worker', {
+      roles: ['case_worker'],
+      personId: 'worker-person'
+    });
+    const invalidChildren = [
+      ['devices/device-1/state/current', { device_id: 'device-2' }],
+      ['repairs/repair-1/items/item-1', { repair_id: 'repair-2' }],
+      ['repairWorkOrders/work-1/statusHistory/event-1', { aggregate_type: 'repair', aggregate_id: 'work-2' }],
+      ['repairWorkOrders/work-1/statusHistory/event-wrong-type', { aggregate_type: 'subsidy_account', aggregate_id: 'work-1' }],
+      ['subsidyAccounts/account-1/transactions/transaction-1', { account_id: 'account-2' }],
+      ['inspections/inspection-1/observations/observation-1', { inspection_id: 'inspection-2' }],
+      ['alerts/alert-1/deliveries/delivery-1', { alert_id: 'alert-2' }]
+    ];
+    for (const [path, data] of invalidChildren) {
+      await seedDocument(`tenants/tenant-a/${path}`, {
+        tenant_id: 'tenant-a',
+        ...data
+      });
+    }
+
+    const db = testEnvironment.authenticatedContext('case-worker').firestore();
+    for (const [path] of invalidChildren) {
+      await assertFails(getDoc(doc(db, `tenants/tenant-a/${path}`)));
+    }
+  });
+
+  test('an operator cannot read another tenant children even when parent IDs collide', async () => {
+    await seedMembership('tenant-a', 'case-worker', {
+      roles: ['case_worker'],
+      personId: 'worker-person'
+    });
+    await seedDocument('tenants/tenant-b', {
+      tenant_id: 'tenant-b',
+      status: 'active'
+    });
+    for (const [path, data] of validChildren) {
+      await seedDocument(`tenants/tenant-b/${path}`, {
+        tenant_id: 'tenant-b',
+        ...data
+      });
+    }
+
+    const db = testEnvironment.authenticatedContext('case-worker').firestore();
+    for (const [path] of validChildren) {
+      await assertFails(getDoc(doc(db, `tenants/tenant-b/${path}`)));
+    }
+  });
+});
+
+describe('HISTORICAL NOT PRODUCTION: device current-state projector boundary', () => {
   test.each([
     'beneficiary',
     'guardian',
@@ -553,6 +669,7 @@ describe('device current-state projector boundary', () => {
     });
     await seedDocument('tenants/tenant-a/devices/device-1/state/current', {
       tenant_id: 'tenant-a',
+      device_id: 'device-1',
       projection_version: 1
     });
 
@@ -573,6 +690,7 @@ describe('device current-state projector boundary', () => {
     });
     await seedDocument('tenants/tenant-a/devices/device-1/state/current', {
       tenant_id: 'tenant-a',
+      device_id: 'device-1',
       projection_version: 1
     });
 
@@ -581,7 +699,7 @@ describe('device current-state projector boundary', () => {
   });
 });
 
-describe('product repair and subsidy read boundary', () => {
+describe('HISTORICAL NOT PRODUCTION: product repair and subsidy read boundary', () => {
   test('beneficiary reads only own work order and subsidy summary', async () => {
     await seedMembership('tenant-a', 'member-a', {
       roles: ['beneficiary'],
@@ -648,6 +766,7 @@ describe('product repair and subsidy read boundary', () => {
     });
     await seedDocument('tenants/tenant-a/subsidyAccounts/account-a/transactions/transaction-a', {
       tenant_id: 'tenant-a',
+      account_id: 'account-a',
       amount_krw: 90000
     });
 
@@ -656,7 +775,11 @@ describe('product repair and subsidy read boundary', () => {
       collection(db, 'tenants/tenant-a/repairWorkOrders'),
       where('tenant_id', '==', 'tenant-a')
     )));
-    await assertSucceeds(getDocs(collection(db, 'tenants/tenant-a/subsidyAccounts/account-a/transactions')));
+    await assertSucceeds(getDocs(query(
+      collection(db, 'tenants/tenant-a/subsidyAccounts/account-a/transactions'),
+      where('tenant_id', '==', 'tenant-a'),
+      where('account_id', '==', 'account-a')
+    )));
   });
 
   test('all direct client writes remain denied', async () => {
@@ -673,7 +796,7 @@ describe('product repair and subsidy read boundary', () => {
   });
 });
 
-describe('server-owned mutation boundary', () => {
+describe('HISTORICAL NOT PRODUCTION: server-owned mutation boundary', () => {
   test('active members cannot directly write protected domain paths', async () => {
     await seedMembership('tenant-a', 'member-a', { roles: ['tenant_admin'] });
     const db = testEnvironment.authenticatedContext('member-a').firestore();
@@ -881,7 +1004,16 @@ describe('server-owned mutation boundary', () => {
   });
 });
 
-describe('default deny', () => {
+describe('HISTORICAL NOT PRODUCTION: default deny', () => {
+  test('managed research rows, keys and receipts are never available to clients', async () => {
+    await seedMembership('tenant-a', 'admin-a', { roles: ['admin'] });
+    await seedDocument('managedResearchExports/active', { schema_version: 1 });
+    for (const db of [testEnvironment.authenticatedContext('admin-a').firestore(), testEnvironment.unauthenticatedContext().firestore()]) {
+      await assertFails(getDoc(doc(db, 'managedResearchExports/active')));
+      await assertFails(setDoc(doc(db, 'managedResearchExports/active'), {}));
+      await assertFails(getDocs(collection(db, 'managedResearchExports')));
+    }
+  });
   test('unknown tenant and global paths deny reads and writes', async () => {
     await seedMembership('tenant-a', 'member-a');
     await seedDocument('tenants/tenant-a/unknownDomain/document-1', {

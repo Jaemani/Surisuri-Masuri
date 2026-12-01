@@ -24,7 +24,13 @@ const dependencies = (fetch: typeof globalThis.fetch, overrides: Partial<Firebas
   ...overrides,
 })
 
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+const json = (body: unknown, status = 200, tenantId: string | null = 'tenant-seoul-west') => new Response(JSON.stringify(body), {
+  status,
+  headers: {
+    'Content-Type': 'application/json',
+    ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
+  },
+})
 
 const dashboardProjection = {
   metrics: [{ label: '처리할 수리 요청', value: '7', suffix: '건', trend: '지난주보다 2건 많아요', tone: 'orange', icon: 'repair' }],
@@ -34,6 +40,55 @@ const dashboardProjection = {
 }
 
 describe('DemoOperationsRepository', () => {
+  it('keeps institution presentation data as one linked beneficiary graph', async () => {
+    const repository = new DemoOperationsRepository()
+    const [users, devices, repairs, inspections, partners] = await Promise.all([
+      repository.listUsers(),
+      repository.listDevices(),
+      repository.listRepairs(),
+      repository.listInspections(),
+      repository.listPartners(),
+    ]) as unknown as Array<Array<Record<string, unknown>>>
+
+    const userIds = new Set(users.map((user) => user.userId))
+    const deviceIds = new Set(devices.map((device) => device.deviceId))
+    const userById = new Map(users.map((user) => [user.userId, user]))
+    const deviceById = new Map(devices.map((device) => [device.deviceId, device]))
+    const repairById = new Map(repairs.map((repair) => [repair.id, repair]))
+    const institutionById = new Map(partners.map((partner) => [partner.institutionId, partner]))
+
+    expect(users.length).toBeGreaterThan(0)
+    expect(users.every((user) => user.guardian === null || typeof user.guardian === 'object')).toBe(true)
+    expect(devices.every((device) => userIds.has(device.userId))).toBe(true)
+    expect(repairs.every((repair) => userIds.has(repair.userId) && deviceIds.has(repair.deviceId))).toBe(true)
+    expect(inspections.every((inspection) => userIds.has(inspection.userId) && deviceIds.has(inspection.deviceId))).toBe(true)
+
+    for (const device of devices) {
+      const user = userById.get(device.userId)
+      expect(device.user).toBe(user?.name)
+      expect(user?.device).toBe(device.id)
+    }
+    for (const repair of repairs) {
+      const user = userById.get(repair.userId)
+      const device = deviceById.get(repair.deviceId)
+      expect([repair.user, repair.device]).toEqual([user?.name, device?.id])
+      expect(device?.userId).toBe(repair.userId)
+      expect(repair.serviceInstitutionId === null).toBe(repair.repairerId === null)
+      if (repair.serviceInstitutionId === null) {
+        expect(repair.partner).toBe('미배정')
+        continue
+      }
+      const institution = institutionById.get(repair.serviceInstitutionId) as { repairers?: Array<{ repairerId: unknown }> } | undefined
+      expect(institution?.repairers?.some((repairer) => repairer.repairerId === repair.repairerId)).toBe(true)
+      expect(repair.partner).toBe((institution as { name?: unknown }).name)
+    }
+    for (const inspection of inspections) {
+      const repair = repairById.get(inspection.repairId)
+      expect(repair).toBeDefined()
+      expect([inspection.userId, inspection.deviceId]).toEqual([repair?.userId, repair?.deviceId])
+    }
+  })
+
   it('returns isolated read models instead of shared mutable demo arrays', async () => {
     const repository = new DemoOperationsRepository()
     const first = await repository.listRepairs()
@@ -62,8 +117,22 @@ describe('DemoOperationsRepository', () => {
     })
 
     expect(result.nextStage).toBe('assigned')
-    expect(result.repair.partner).toBe('한마음 모빌리티')
+    expect(result.repair.partner).toBe('따뜻한바퀴 수리센터')
+    expect(result.repair.serviceInstitutionId).toBe('station-hanmaeum')
+    expect(result.repair.repairerId).toBe('demo-repairer-kim')
     expect(result.ledger).toHaveLength(4)
+  })
+
+  it('rejects a repairer who does not belong to the selected institution', async () => {
+    const repository = new DemoOperationsRepository()
+
+    await expect(repository.advanceRepair({
+      type: 'repair.advance',
+      repairId: 'SR-2026-081',
+      actorId: 'console-demo-operator',
+      repairStationId: 'station-hanmaeum',
+      repairerFirebaseUid: 'demo-repairer-jang',
+    })).rejects.toMatchObject({ code: 'INVALID_COMMAND' })
   })
 
   it('keeps center verification and subsidy execution as separate authoritative demo mutations', async () => {
@@ -120,6 +189,20 @@ describe('DemoOperationsRepository', () => {
 })
 
 describe('FirebaseOperationsRepository', () => {
+  it('reads managed research validity uncached with existing authentication and selected tenant binding', async () => {
+    const calls: { input: RequestInfo | URL; init?: RequestInit }[] = []
+    const projection = { tenantId: 'tenant-seoul-west', status: 'blocked', inventoryVersion: null, datasetSha256: null, artifactIds: [] }
+    const repository = new FirebaseOperationsRepository(dependencies((async (input, init) => { calls.push({ input, init }); return json(projection) }) as typeof globalThis.fetch))
+    await expect(repository.loadResearchAnalysis()).resolves.toEqual(projection)
+    expect(calls[0].input).toBe(`${projectionBase}/getConsoleOperationsSnapshot?projection=research_analysis`)
+    expect(calls[0].init).toMatchObject({ method: 'GET', cache: 'no-store', headers: { Authorization: 'Bearer id-token', 'X-Firebase-AppCheck': 'app-check-token', 'X-Tenant-Id': 'tenant-seoul-west' } })
+  })
+  it('never accepts managed research from an unbound or foreign tenant response', async () => {
+    for (const tenant of [null, 'tenant-other']) {
+      const repository = new FirebaseOperationsRepository(dependencies((async () => json({ status: 'ready' }, 200, tenant)) as typeof globalThis.fetch))
+      await expect(repository.loadResearchAnalysis()).rejects.toMatchObject({ code: 'TENANT_SCOPE_MISMATCH' })
+    }
+  })
   it('fails explicitly until the Domain Command API is configured', async () => {
     const repository = new FirebaseOperationsRepository()
     await expect(repository.listRepairs()).rejects.toMatchObject({
@@ -166,6 +249,18 @@ describe('FirebaseOperationsRepository', () => {
     expect(calls[0].init?.headers).toMatchObject({ 'X-Tenant-Id': 'tenant-seoul-west' })
   })
 
+  it('rejects a projection response bound to another tenant', async () => {
+    const repository = new FirebaseOperationsRepository(dependencies((async () => json(dashboardProjection, 200, 'tenant-other')) as typeof globalThis.fetch))
+
+    await expect(repository.loadDashboard()).rejects.toMatchObject({ code: 'TENANT_SCOPE_MISMATCH', status: 502 })
+  })
+
+  it('rejects a projection response without an authoritative tenant binding', async () => {
+    const repository = new FirebaseOperationsRepository(dependencies((async () => json(dashboardProjection, 200, null)) as typeof globalThis.fetch))
+
+    await expect(repository.loadDashboard()).rejects.toMatchObject({ code: 'TENANT_SCOPE_MISMATCH', status: 502 })
+  })
+
   it('sends a canonical repair transition only through the command endpoint', async () => {
     const calls: { input: RequestInfo | URL; init?: RequestInit }[] = []
     const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -192,6 +287,13 @@ describe('FirebaseOperationsRepository', () => {
     await repository.appendSubsidyTransaction({ accountId: 'account-1', personId: 'person-1', policyVersionId: 'policy-2026', transactionType: 'reservation', amountKrw: 180000, workOrderId: 'repair-1', reasonCode: 'REPAIR_ESTIMATE' })
     expect(calls[0].input).toBe(`${commandBase}/appendSubsidyTransaction`)
     expect(JSON.parse(String(calls[0].init?.body))).toEqual({ tenantId: 'tenant-seoul-west', accountId: 'account-1', personId: 'person-1', policyVersionId: 'policy-2026', transactionType: 'reservation', amountKrw: 180000, reasonCode: 'REPAIR_ESTIMATE', workOrderId: 'repair-1' })
+  })
+
+  it('rejects a command receipt bound to another tenant', async () => {
+    const fetch = async () => json({ commandType: 'transition_repair_request', tenantId: 'tenant-other', resourceId: 'repair-1', eventId: 'event-1', revision: 2, status: 'assigned' })
+    const repository = new FirebaseOperationsRepository(dependencies(fetch as typeof globalThis.fetch))
+
+    await expect(repository.transitionRepair({ repairRequestId: 'repair-1', expectedRevision: 1, toStatus: 'assigned', repairStationId: 'station-7', repairerFirebaseUid: 'repairer-uid' })).rejects.toMatchObject({ code: 'TENANT_SCOPE_MISMATCH', status: 502 })
   })
 
   it('uses a distinct idempotency key for verification and execution commands', async () => {
@@ -221,7 +323,7 @@ describe('FirebaseOperationsRepository', () => {
 
   it('parses the purpose-limited repair authority and subsidy context', async () => {
     const projection = [{
-      id: 'repair-1', user: '이용자 C-1042', device: 'MOB-1', issue: '브레이크', request: '2026. 08. 13', partner: '한마음', amount: '₩72,000',
+      id: 'repair-1', userId: 'person-1', deviceId: 'device-1', serviceInstitutionId: 'station-1', repairerId: 'repairer-1', user: '이용자 C-1042', device: 'MOB-1', issue: '브레이크', request: '2026. 08. 13', partner: '한마음', amount: '₩72,000',
       workItems: [{ categoryCode: 'brakes', categoryLabel: '브레이크', actionCode: 'repair', actionLabel: '수리', quantity: 1, lineAmountKrw: 72000 }],
       stage: 'submitted', domainStatus: 'repairer_submitted', priority: '보통', revision: 6, publicFundingInvolved: true, billedAmountKrw: 72000,
       subsidyContext: { accountId: 'account-1', personId: 'person-1', policyVersionId: 'policy-1', reservedAmountKrw: 72000, executedAmountKrw: 0, executionState: 'verification_required' },
@@ -251,12 +353,12 @@ describe('FirebaseOperationsRepository', () => {
   it('parses a device timeline projection with exact safe fields', async () => {
     const timeline = [{ id: 'event-1', date: '2026. 08. 13', title: '수리 기록을 확인했어요', detail: '브레이크 수리', tone: 'success' }]
     const fetch = async () => json([{
-      id: 'MOB-1', user: '이용자 C-1042', model: 'EV-2', health: '양호', battery: '78%', mileage: '128 km', inspection: '2026. 09. 03', state: '정상', timeline,
+      deviceId: 'device-1', userId: 'person-1', id: 'MOB-1', user: '이용자 C-1042', model: 'EV-2', health: '양호', battery: '78%', mileage: '128 km', inspection: '2026. 09. 03', state: '정상', timeline,
     }])
     const repository = new FirebaseOperationsRepository(dependencies(fetch as typeof globalThis.fetch))
 
     await expect(repository.listDevices()).resolves.toEqual([{
-      id: 'MOB-1', user: '이용자 C-1042', model: 'EV-2', health: '양호', battery: '78%', mileage: '128 km', inspection: '2026. 09. 03', state: '정상', timeline,
+      deviceId: 'device-1', userId: 'person-1', id: 'MOB-1', user: '이용자 C-1042', model: 'EV-2', health: '양호', battery: '78%', mileage: '128 km', inspection: '2026. 09. 03', state: '정상', timeline,
     }])
   })
 

@@ -1,0 +1,21 @@
+// PROPOSED ONLY. Do not deploy until the owner approves loss of direct legacy DB access.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{document=**} { allow read, write: if false; }
+    match /vehicles/{document=**} { allow read, write: if false; }
+    match /repairs/{document=**} { allow read, write: if false; }
+    match /selfChecks/{document=**} { allow read, write: if false; }
+    match /repairStations/{stationId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+    match /user_welfare_reports/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+    }
+    match /managedResearchExports/{document=**} { allow read, write: if false; }
+    match /accountDeletionRequests/{document=**} { allow read, write: if false; }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

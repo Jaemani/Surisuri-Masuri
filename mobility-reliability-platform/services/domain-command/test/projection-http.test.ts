@@ -4,7 +4,7 @@ import type { MobileProductSnapshot, ProductProjectionStore } from '../src/proje
 import type { ActorContext } from '../src/types.js';
 
 const actor: ActorContext = { uid: 'worker-1', tenantId: 'tenant-a', roles: ['case_worker'], personId: 'person-1' };
-const mobile: MobileProductSnapshot = { roleSession: { role: 'user', displayName: '이용자 00000001 님', isDemo: false }, repairRequest: null, device: { id: 'device-1', name: '전동보장구', registrationNumber: 'MOB-1', registeredAt: '2026년 등록', status: 'healthy', timeline: [] }, subsidy: { program: '수리 지원금', cycle: '현재', used: 0, total: 0, nextReview: '미정', note: '없음' } };
+const mobile: MobileProductSnapshot = { roleSession: { role: 'user', displayName: '이용자 00000001 님', isDemo: false }, commandScope: { beneficiaryId: 'person-1', deviceId: 'device-1' }, repairRequest: null, device: { id: 'device-1', name: '전동보장구', registrationNumber: 'MOB-1', registeredAt: '2026년 등록', status: 'healthy', timeline: [] }, subsidy: { program: '수리 지원금', cycle: '현재', used: 0, total: 0, nextReview: '미정', note: '없음' } };
 
 function response() {
   const state: { status?: number; body?: unknown; headers: Record<string, string> } = { headers: {} };
@@ -15,6 +15,21 @@ const store: ProductProjectionStore = { getMobileSnapshot: async () => mobile, g
 const resolveActor = async () => actor;
 
 describe('projection HTTP boundary', () => {
+  test('maintenance is opt-in and accepts only the explicit supported query value', async () => {
+    for (const includeMaintenance of [undefined, '1', 'true', ['1']]) {
+      const calls: unknown[] = [], output = response();
+      await getMobileProductSnapshotHandler({ method: 'GET', headers: { authorization: 'Bearer id', 'x-firebase-appcheck': 'app' }, query: { tenantId: 'tenant-a', ...(includeMaintenance === undefined ? {} : { includeMaintenance }) } }, output.value, {
+        resolveActor,
+        store: { ...store, getMobileSnapshot: async (resolved, options) => { calls.push([resolved, options]); return mobile; } },
+      });
+      if (includeMaintenance === undefined || includeMaintenance === '1') {
+        expect(output.state.status).toBe(200);
+        expect(calls).toEqual([[actor, { includeMaintenance: includeMaintenance === '1' }]]);
+      } else {
+        expect(output.state.status).toBe(400); expect(calls).toEqual([]);
+      }
+    }
+  });
   test('mobile snapshot requires GET, ID token, App Check, and an exact tenant scope', async () => {
     const missing = response();
     await getMobileProductSnapshotHandler({ method: 'GET', headers: {}, query: { tenantId: 'tenant-a' } }, missing.value, { store, resolveActor });
@@ -30,6 +45,7 @@ describe('projection HTTP boundary', () => {
     await getMobileProductSnapshotHandler({ method: 'GET', headers: { authorization: 'Bearer id', 'x-firebase-appcheck': 'app' }, query: { tenantId: 'tenant-a' } }, output.value, { store, resolveActor });
     expect(output.state.status).toBe(200);
     expect(output.state.headers['Cache-Control']).toContain('no-store');
+    expect(output.state.headers['X-Tenant-Id']).toBe('tenant-a');
     expect(output.state.body).toEqual(mobile);
     const serialized = JSON.stringify(output.state.body);
     for (const banned of ['phone_e164', 'birth_date', 'address_text', 'firebase_uid', 'latitude', 'longitude', 'object_path']) expect(serialized).not.toContain(banned);

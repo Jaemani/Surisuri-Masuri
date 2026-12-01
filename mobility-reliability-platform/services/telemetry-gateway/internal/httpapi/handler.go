@@ -39,6 +39,10 @@ func NewAPI(verifier PrincipalVerifier, ingestor Ingestor) *API {
 
 func (a *API) Routes() http.Handler {
 	mux := http.NewServeMux()
+	// Cloud Run reserves some paths ending in z. Use these for public probes.
+	mux.HandleFunc("GET /health", a.health)
+	mux.HandleFunc("GET /ready", a.ready)
+	// Retain the original routes for existing local/container callers.
 	mux.HandleFunc("GET /healthz", a.health)
 	mux.HandleFunc("GET /readyz", a.ready)
 	mux.HandleFunc("POST /v1/telemetry/batches", a.ingestBatch)

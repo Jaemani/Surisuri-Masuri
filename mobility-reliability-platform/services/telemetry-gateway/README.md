@@ -1,5 +1,11 @@
 # Telemetry gateway
 
+## 2026-10-15 release verification
+
+탈퇴 대기/처리/실패/완료 계정은 권한 snapshot 및 receipt 예약 Firestore transaction 모두에서 차단한다. 알 수 없거나 손상된 탈퇴 문서는 fail closed 처리한다. 전체 Go 테스트와 linux/amd64 non-root 이미지의 로컬 health/ready·미인증 업로드 검사를 통과했지만, Registry push 및 Cloud Run 배포는 아직 완료하지 않았다. [증거](../../docs/evidence/EVD-20261015-005-release-server-verification.json).
+
+일반 `Dockerfile`은 BuildKit source build용이며 Cloud Build 설정에서도 BuildKit을 명시한다. Docker VM의 디스크가 부족한 경우에는 공식 Go 컨테이너로 동일 소스를 `CGO_ENABLED=0 GOOS=linux GOARCH=amd64`로 컴파일한 뒤, 바이너리만 담긴 별도 context를 `Dockerfile.prebuilt`로 포장할 수 있다. 이 경로는 소스 테스트를 대신하지 않으며, 테스트·바이너리 생성·이미지 플랫폼·runtime smoke 결과를 함께 기록해야 한다. 인증 JSON은 두 build context 어디에도 포함하지 않는다.
+
 모바일 텔레메트리 수집에 집중하는 scale-to-zero Go Cloud Run 서비스입니다.
 
 현재 구현된 kernel 책임:
@@ -81,7 +87,13 @@
 
 현재 absence evidence는 원자적 Cloud Storage snapshot이 아니다. HTTP reader가 regular generation과 soft-deleted generation을 순차 조회하므로 두 호출 사이의 out-of-band writer race가 남는다. Post-quiescence application writer fencing과 staging의 least-privilege IAM/write exclusion을 검증하기 전에는 production readiness 또는 point-in-time proof로 해석하지 않는다.
 
-verifier, authorization/admission transaction, artifact store, artifact inventory reader와 recovery control plane이 아직 `cmd/server`에 주입되지 않아 현재 executable은 `/healthz`만 `200`으로 응답하고 `/readyz`와 ingest는 `503 adapters_unconfigured`로 닫힙니다. Firestore transaction과 bounded candidate/checkpoint component는 local Emulator에서, Storage generation/replay는 official testbench에서 검증했지만 ADC/IAM·staging lifecycle·production composite index 증거는 아닙니다. Candidate와 advisory checkpoint는 artifact 권한이 아니며 fresh transaction claim의 검증된 `Acquired`만 single-receipt reconciler 진입을 허용합니다. `status`·`next_recovery_at` 누락 receipt는 due query에 보이지 않아 별도 control-integrity audit가 필요합니다. Scheduler/startup과 metrics exporter를 연결하기 전에는 worker를 활성화하지 않습니다. production factory guard도 server startup path가 연결되기 전에는 활성 runtime guard가 아닙니다. 인증 우회 local mode는 제공하지 않습니다. Firestore에는 GPS sample을 개별 document로 쓰지 않습니다.
+request ingest 경로의 Firebase ID token/App Check verifier, Firestore admission transaction,
+Cloud Storage artifact store와 UUIDv7 generator는 `cmd/server`에 주입되어 있다. 실행에는
+`GOOGLE_CLOUD_PROJECT`, `TELEMETRY_BUCKET`, `ALLOWED_FIREBASE_APP_IDS`가 모두 필요하며
+하나라도 없으면 process가 fail-closed한다. Scheduler, recovery worker startup과 metrics
+exporter는 아직 연결하지 않았으므로 forward ingest와 별개인 자동 복구·정리 runtime은
+활성화하지 않는다. 인증 우회 local mode는 제공하지 않으며 Firestore에는 GPS sample을
+개별 document로 쓰지 않는다.
 
 ## WSL2에서 검사
 

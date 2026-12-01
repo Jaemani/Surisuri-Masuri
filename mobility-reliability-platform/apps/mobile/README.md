@@ -7,12 +7,14 @@ React Native와 Expo 기반의 사용자·수리사 모바일 앱입니다. Andr
 - 사용자·보호자용 홈, 수리, 내 기기, 복지지원, 설정·알림 제품 화면 구현
 - 동일 코드베이스의 수리사 작업·기기 확인 화면 구현
 - 홈 우선순위는 진행 중 수리·다음 약속·지원금·기기 상태이며 GPS는 선택적 사용량 기록으로 표시
-- 현재 기본 source의 인명·기기·수리·지원금은 deterministic demo다. Domain Command와 read projection 코드는 구현됐지만 production Firebase wiring은 미연결이다.
+- iOS·Android 네이티브 빌드는 실제 `soo-ri` Firebase 앱 설정, 휴대폰 Auth, App Check와 Domain Command Functions를 사용한다. 네이티브에는 demo fallback이나 임의 역할 전환이 없다.
+- 브라우저 미리보기와 Playwright 회귀 테스트만 고정된 제품 fixture를 사용한다. 브라우저 화면은 Firebase 운영 연결 증거가 아니다.
+- Node 22 Gen2 Firebase Functions 5개는 `soo-ri`/`us-central1`에 운영 배포되어 있고 무인증 요청을 차단한다. 위치용 신규 명령 3개(`registerAppInstallation`, `startTelemetryTrip`, `endTelemetryTrip`)는 코드·테스트가 완료됐지만 배포 계정의 `iam.serviceAccounts.actAs` 부족으로 아직 운영 배포되지 않았다. App Check enforcement, APNs/App Attest/Play Integrity 설정과 실제 iPhone 로그인→제품 조회·명령 검증은 출시 gate다.
 
 ## Firebase 제품 어댑터 경계
 
-`src/product/repository.ts`의 `FirebaseProductRepository`는 Firebase SDK나
-Firestore를 직접 호출하지 않습니다. 운영 연결 시 다음 세 가지를 주입합니다.
+`src/product/repository.ts`의 `FirebaseProductRepository`는 Firestore를 직접 호출하지
+않습니다. 네이티브 runtime이 다음 세 가지를 실제 Firebase SDK와 연결합니다.
 
 - Firebase Auth ID token provider (`getIdToken()`)
 - Firebase App Check token provider (`getToken()`)
@@ -23,12 +25,17 @@ Firestore를 직접 호출하지 않습니다. 운영 연결 시 다음 세 가�
 
 - `GET /getMobileProductSnapshot?tenantId={candidate}`: 구현된 역할·권한 제한 제품 read projection
 - `POST /createRepairRequest`: 구현된 `create_repair_request` Domain Command
+- `POST /registerAppInstallation`: 설치 ID를 인증 UID·App Check App ID·기관에 바인딩
+- `POST /startTelemetryTrip`: 현재 정밀위치 동의와 기기 배정을 검증해 서버 trip 생성
+- `POST /endTelemetryTrip`: 같은 이용자의 주행만 종료
 
 수리 요청은 `tenantId`, `beneficiaryId`, `deviceId`, `issueSummary`,
 `publicFundingInvolved`를 전송하고, 모든 mutation에는 `Idempotency-Key`가 붙습니다.
 클라이언트가 보낸 tenant/person/device는 권한 근거가 아니라 서버 membership과
 assignment 검증을 위한 후보값입니다. Auth, App Check, tenant authorization,
 Firestore mutation, event 기록은 `services/domain-command`가 담당합니다.
+person/device 후보값도 앱 환경변수에 고정하지 않고 인증된 read projection의
+`commandScope`에서만 받아 후속 명령에 사용합니다.
 
 명령 응답은 client가 work order를 조립하는 데 사용하지 않습니다. command의
 `resourceId`를 받은 뒤 서버 projection을 재조회하고, 해당 work order가 보일 때만
@@ -45,7 +52,7 @@ Firestore mutation, event 기록은 `services/domain-command`가 담당합니다
 - server-bound session scope, append-only GPS event, canonical batch body·item membership, pending/lease/retry/ACK 상태의 DB 무결성 구현
 - 같은 server-bound session의 pending GPS를 최대 500개 canonical body와 SHA-256으로 원자 저장하고 기존 active batch를 재발견하는 single-flight materializer 구현
 - 앱 재시작 시 종료되지 않은 주행을 찾아 사용자가 재개·종료 가능
-- Auth·기기·동의가 없는 현재 세션은 `development_local_only`로 저장해 후속 업로드 대상에서 제외
+- Firebase 운영 흐름은 설치 등록과 현재 정밀위치 동의가 확인된 경우에만 `server_bound` session을 만들며, 동의가 없으면 위치 수집 전에 차단한다. 브라우저 demo와 명시적 local 흐름만 `development_local_only`로 저장한다.
 - Android application backup 비활성화
 - Android 11 emulator에서 Expo Go 57로 권한 요청, 합성 foreground GPS 4건 저장,
   강제종료 뒤 active session·sample count 복구를 실제 확인
@@ -64,16 +71,17 @@ Firestore mutation, event 기록은 `services/domain-command`가 담당합니다
 - Android 11 emulator의 native development client에서 foreground service·notification,
   화면 밖 synthetic callback 저장, process force-stop 뒤 cold-launch service 복구와
   명시적 종료를 확인. Android 실기기와 iPhone lifecycle은 미검증
-- 위 upload state machine과 response-loss recovery는 local SQLite component와 Node test로
-  검증했다. 실제 HTTP 업로더, Firebase ID token/App Check, 서버 ACK endpoint와의 연결은
-  아직 미연결이다. 따라서 앱 UI에서 전송을 완료했다고 주장하지 않는다.
+- 실제 HTTP 업로더는 batch materialize→lease→Firebase ID token/App Check→Cloud Run POST→
+  ACK/retry/hold 저장을 연결했다. 401은 두 토큰을 강제 갱신해 한 번만 재시도하고,
+  timeout·네트워크 실패는 bounded backoff로 되돌린다. 실제 Cloud Run 서비스 배포와 iPhone
+  E2E는 아직 미완료이므로 운영 수집 성공으로 주장하지 않는다.
 
 다음 수치는 historical M3 snapshot이다. M3는 8개월 로드맵에서 7월에 계획한 모바일 업로드 복구 게이트다. 실제 코드 증분의 완료일은
 2026-08-11이며, 코드 기준점은 commit `a9a57cc`, 모바일 테스트는 229건이다. 계획 월과
 실제 완료일을 섞지 않기 위해 이 경계를 제품 업데이트·증거·사람 대상 리포트에서 각각
 분리한다. 최신 전체 상태와 테스트 수치는 [CURRENT_STATUS](../../docs/handoffs/CURRENT_STATUS.md)를 따른다.
 
-화면에는 원본 좌표나 개발용 sample·upload queue를 표시하지 않습니다. 현재 UI는 local-only session만 만들고 개발 로그에도 좌표를 출력하지 않습니다.
+화면에는 원본 좌표나 개발용 sample·upload queue를 표시하지 않으며 개발 로그에도 좌표를 출력하지 않습니다.
 
 ## 모바일 수집 게이트
 
@@ -125,7 +133,7 @@ service notification, process force-stop 뒤 cold-launch 재등록과 명시적 
 근거는 [EVD-20260723-051](../../docs/evidence/2026-07.md#evd-20260723-051--android-background-gps-native-lifecycle-smoke와-cold-launch-복구)에 있습니다.
 Android 실기기·OEM 정책·재부팅·iPhone·배터리 결과는 포함하지 않습니다.
 
-Upload lease와 disposition은 현재 UI에서 호출되지 않습니다. Node SQLite test는 exact-body
+Upload lease와 disposition은 앱 시작과 주행 종료 시 호출됩니다. Node SQLite test는 exact-body
 SHA, pending·expired lease, retry/ACK/hold terminal invariant와 fail-closed hold를
 검증하지만, 실제 두 Expo native connection의 `BEGIN IMMEDIATE` 경쟁, `busy_timeout`,
 HTTP offline→reconnect와 서버 ACK는 development build에서 별도로 검증해야 합니다.

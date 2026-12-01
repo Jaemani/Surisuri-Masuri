@@ -1,0 +1,415 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function membershipPath(tenantId) {
+      return /databases/$(database)/documents/tenants/$(tenantId)/memberships/$(request.auth.uid);
+    }
+
+    function tenantPath(tenantId) {
+      return /databases/$(database)/documents/tenants/$(tenantId);
+    }
+
+    function hasCanonicalRoles(membership) {
+      return membership.roles is list
+        && membership.roles.size() > 0
+        && membership.roles.hasOnly([
+          'beneficiary',
+          'guardian',
+          'case_worker',
+          'repairer',
+          'tenant_admin',
+          'auditor'
+        ]);
+    }
+
+    function isCurrentlyValid(membership) {
+      return membership.valid_from is timestamp
+        && membership.valid_from <= request.time
+        && (
+          !('valid_to' in membership)
+          || membership.valid_to == null
+          || (membership.valid_to is timestamp && request.time < membership.valid_to)
+        );
+    }
+
+    function isActiveMember(tenantId) {
+      return signedIn()
+        && (!exists(/databases/$(database)/documents/accountDeletionRequests/$(request.auth.uid))
+          || get(/databases/$(database)/documents/accountDeletionRequests/$(request.auth.uid)).data.state == 'cancelled')
+        && exists(tenantPath(tenantId))
+        && get(tenantPath(tenantId)).data.tenant_id == tenantId
+        && get(tenantPath(tenantId)).data.status == 'active'
+        && exists(membershipPath(tenantId))
+        && get(membershipPath(tenantId)).data.tenant_id == tenantId
+        && get(membershipPath(tenantId)).data.firebase_uid == request.auth.uid
+        && get(membershipPath(tenantId)).data.status == 'active'
+        && hasCanonicalRoles(get(membershipPath(tenantId)).data)
+        && isCurrentlyValid(get(membershipPath(tenantId)).data);
+    }
+
+    function isOperationalStaff(tenantId) {
+      return isActiveMember(tenantId)
+        && get(membershipPath(tenantId)).data.roles.hasAny([
+          'case_worker',
+          'tenant_admin'
+        ]);
+    }
+
+    function isRepairer(tenantId) {
+      return isActiveMember(tenantId)
+        && get(membershipPath(tenantId)).data.roles.hasAny(['repairer']);
+    }
+
+    function isAssignedRepairer(tenantId) {
+      return isRepairer(tenantId)
+        && 'repairer_firebase_uid' in resource.data
+        && resource.data.repairer_firebase_uid == request.auth.uid;
+    }
+
+    function hasOwnPerson(tenantId) {
+      return isActiveMember(tenantId)
+        && 'person_id' in get(membershipPath(tenantId)).data
+        && get(membershipPath(tenantId)).data.person_id is string
+        && get(membershipPath(tenantId)).data.person_id.size() > 0;
+    }
+
+    function hasMatchingTenant(tenantId) {
+      return 'tenant_id' in resource.data
+        && resource.data.tenant_id == tenantId;
+    }
+
+    function hasMatchingChildScope(tenantId, parentField, parentId) {
+      return hasMatchingTenant(tenantId)
+        && parentField in resource.data
+        && resource.data[parentField] is string
+        && resource.data[parentField] == parentId;
+    }
+
+    function reportPath(tenantId, reportRunId) {
+      return /databases/$(database)/documents/tenants/$(tenantId)/reportRuns/$(reportRunId);
+    }
+
+    function canReadReportRun(tenantId, reportRunId) {
+      return isOperationalStaff(tenantId)
+        && hasMatchingTenant(tenantId)
+        && 'report_run_id' in resource.data
+        && resource.data.report_run_id == reportRunId;
+    }
+
+    function canReadReportClaim(tenantId, reportRunId, claimId) {
+      return isOperationalStaff(tenantId)
+        && hasMatchingTenant(tenantId)
+        && 'report_run_id' in resource.data
+        && resource.data.report_run_id == reportRunId
+        && 'claim_id' in resource.data
+        && resource.data.claim_id == claimId
+        && 'fact_bundle_hash' in resource.data
+        && exists(reportPath(tenantId, reportRunId))
+        && get(reportPath(tenantId, reportRunId)).data.tenant_id == tenantId
+        && get(reportPath(tenantId, reportRunId)).data.report_run_id == reportRunId
+        && get(reportPath(tenantId, reportRunId)).data.fact_bundle_hash == resource.data.fact_bundle_hash;
+    }
+
+    function isOwnPerson(tenantId, personId) {
+      return hasOwnPerson(tenantId)
+        && get(membershipPath(tenantId)).data.person_id == personId;
+    }
+
+    function canReadPersonScopedResource(tenantId) {
+      return hasMatchingTenant(tenantId)
+        && (
+          isOperationalStaff(tenantId)
+          || (
+            hasOwnPerson(tenantId)
+            && 'person_id' in resource.data
+            && resource.data.person_id == get(membershipPath(tenantId)).data.person_id
+          )
+        );
+    }
+
+    function canReadRelationship(tenantId) {
+      return hasMatchingTenant(tenantId)
+        && (
+          isOperationalStaff(tenantId)
+          || (
+            hasOwnPerson(tenantId)
+            && (
+              (
+                'from_person_id' in resource.data
+                && resource.data.from_person_id == get(membershipPath(tenantId)).data.person_id
+              )
+              || (
+                'to_person_id' in resource.data
+                && resource.data.to_person_id == get(membershipPath(tenantId)).data.person_id
+              )
+            )
+          )
+        );
+    }
+
+    match /tenants/{tenantId} {
+      allow get: if isActiveMember(tenantId);
+      allow list, write: if false;
+
+      match /memberships/{firebaseUid} {
+        allow get: if firebaseUid == request.auth.uid && isActiveMember(tenantId);
+        allow list, write: if false;
+      }
+
+      // Person-scoped records are visible to operational staff or the member
+      // whose canonical membership person_id owns the record. Mutations remain
+      // behind authenticated backend commands for Stage 1.
+      match /people/{personId} {
+        allow get: if hasMatchingTenant(tenantId)
+          && 'person_id' in resource.data
+          && resource.data.person_id == personId
+          && (isOperationalStaff(tenantId) || isOwnPerson(tenantId, personId));
+        allow list: if false;
+        allow write: if false;
+      }
+
+      match /personRelationships/{relationshipId} {
+        allow get, list: if canReadRelationship(tenantId);
+        allow write: if false;
+      }
+
+      match /devices/{deviceId} {
+        allow get, list: if isOperationalStaff(tenantId) && hasMatchingTenant(tenantId);
+        allow write: if false;
+
+        match /state/{stateId} {
+          allow get, list: if isOperationalStaff(tenantId)
+            && hasMatchingChildScope(tenantId, 'device_id', deviceId);
+          allow write: if false;
+        }
+      }
+
+      match /deviceAssignments/{assignmentId} {
+        allow get, list: if canReadPersonScopedResource(tenantId);
+        allow write: if false;
+      }
+
+      match /partCatalog/{partId} {
+        allow get, list: if isActiveMember(tenantId) && hasMatchingTenant(tenantId);
+        allow write: if false;
+      }
+
+      match /componentInstallations/{componentId} {
+        allow get, list: if isOperationalStaff(tenantId) && hasMatchingTenant(tenantId);
+        allow write: if false;
+      }
+
+      match /repairs/{repairId} {
+        allow get, list: if isOperationalStaff(tenantId) && hasMatchingTenant(tenantId);
+        allow write: if false;
+
+        match /items/{repairItemId} {
+          allow get, list: if isOperationalStaff(tenantId)
+            && hasMatchingChildScope(tenantId, 'repair_id', repairId);
+          allow write: if false;
+        }
+      }
+
+      // Repair requests/work orders are distinct from immutable completed
+      // repair events. Beneficiaries see their own case, assigned repairers see
+      // their job, and institution staff coordinate the whole tenant queue.
+      match /repairWorkOrders/{workOrderId} {
+        allow get, list: if hasMatchingTenant(tenantId)
+          && (
+            isOperationalStaff(tenantId)
+            || isAssignedRepairer(tenantId)
+            || (
+              hasOwnPerson(tenantId)
+              && 'requester_person_id' in resource.data
+              && resource.data.requester_person_id == get(membershipPath(tenantId)).data.person_id
+            )
+          );
+        allow write: if false;
+
+        match /statusHistory/{statusEventId} {
+          allow get, list: if isOperationalStaff(tenantId)
+            && hasMatchingChildScope(tenantId, 'aggregate_id', workOrderId)
+            && 'aggregate_type' in resource.data
+            && resource.data.aggregate_type == 'repair';
+          allow write: if false;
+        }
+      }
+
+      match /subsidyAccounts/{accountId} {
+        allow get, list: if canReadPersonScopedResource(tenantId);
+        allow write: if false;
+
+        match /transactions/{transactionId} {
+          allow get, list: if isOperationalStaff(tenantId)
+            && hasMatchingChildScope(tenantId, 'account_id', accountId);
+          allow write: if false;
+        }
+      }
+
+      match /repairStations/{repairStationId} {
+        allow get, list: if isActiveMember(tenantId) && hasMatchingTenant(tenantId);
+        allow write: if false;
+
+        match /privateProfile/{document=**} {
+          allow read, write: if false;
+        }
+      }
+
+      match /subsidyPolicies/{policyVersionId} {
+        allow get, list: if isActiveMember(tenantId) && hasMatchingTenant(tenantId);
+        allow write: if false;
+      }
+
+      match /inspections/{inspectionId} {
+        allow get, list: if isOperationalStaff(tenantId) && hasMatchingTenant(tenantId);
+        allow write: if false;
+
+        match /observations/{observationId} {
+          allow get, list: if isOperationalStaff(tenantId)
+            && hasMatchingChildScope(tenantId, 'inspection_id', inspectionId);
+          allow write: if false;
+        }
+      }
+
+      match /trips/{tripId} {
+        allow get, list: if canReadPersonScopedResource(tenantId);
+        allow write: if false;
+      }
+
+      match /consentRevisions/{consentRevisionId} {
+        allow get, list: if canReadPersonScopedResource(tenantId);
+        allow write: if false;
+      }
+
+      match /alerts/{alertId} {
+        allow get, list: if canReadPersonScopedResource(tenantId);
+        allow write: if false;
+
+        match /deliveries/{deliveryId} {
+          allow get, list: if isOperationalStaff(tenantId)
+            && hasMatchingChildScope(tenantId, 'alert_id', alertId);
+          allow write: if false;
+        }
+      }
+
+      match /modelPredictions/{predictionId} {
+        allow get, list: if isOperationalStaff(tenantId) && hasMatchingTenant(tenantId);
+        allow write: if false;
+      }
+
+      match /evidenceFacts/{factId} {
+        allow get, list: if isOperationalStaff(tenantId) && hasMatchingTenant(tenantId);
+        allow write: if false;
+      }
+
+      match /reportRuns/{reportRunId} {
+        allow get, list: if canReadReportRun(tenantId, reportRunId);
+        allow write: if false;
+
+        match /claims/{claimId} {
+          allow get, list: if canReadReportClaim(tenantId, reportRunId, claimId);
+          allow write: if false;
+        }
+      }
+
+      // These paths contain PII, ingestion internals, authorization state, or
+      // operational control data and are never exposed through client rules.
+      match /privatePeople/{document=**} {
+        allow read, write: if false;
+      }
+
+      match /privateOrganization/{document=**} {
+        allow read, write: if false;
+      }
+
+      match /appInstallations/{document=**} {
+        allow read, write: if false;
+      }
+
+      match /consentStates/{document=**} {
+        allow read, write: if false;
+      }
+
+      match /ingestReceipts/{document=**} {
+        allow read, write: if false;
+      }
+
+      match /ingestCleanupTargets/{document=**} {
+        allow read, write: if false;
+      }
+
+      match /ingestIntegrityFindings/{document=**} {
+        allow read, write: if false;
+      }
+
+      match /ingestIdempotency/{document=**} {
+        allow read, write: if false;
+      }
+
+      match /ingestClientBatches/{document=**} {
+        allow read, write: if false;
+      }
+
+      match /domainEvents/{document=**} {
+        allow read, write: if false;
+      }
+
+      match /projectionCheckpoints/{document=**} {
+        allow read, write: if false;
+      }
+
+      match /recoveryWorkerState/{document=**} {
+        allow read, write: if false;
+      }
+
+      match /deadLetters/{document=**} {
+        allow read, write: if false;
+      }
+
+      match /externalIdentifiers/{document=**} {
+        allow read, write: if false;
+      }
+
+      match /importRuns/{document=**} {
+        allow read, write: if false;
+      }
+
+      match /importRecords/{document=**} {
+        allow read, write: if false;
+      }
+
+      match /dataAccessGrants/{document=**} {
+        allow read, write: if false;
+      }
+
+      match /{document=**} {
+        allow read, write: if false;
+      }
+    }
+
+    match /managedResearchExports/{document=**} {
+      allow read, write: if false;
+    }
+
+    match /accountDeletionRequests/{document=**} {
+      allow read, write: if false;
+    }
+
+    match /authzIndex/{document=**} {
+      allow read, write: if false;
+    }
+
+    match /globalPartCatalog/{document=**} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

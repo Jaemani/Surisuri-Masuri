@@ -58,7 +58,7 @@ export default defineConfig({
   projects: [
     {
       name: 'mobile-chromium',
-      testMatch: /mobile-web\.spec\.ts/,
+      testMatch: /(?:mobile-web|mobility-prediction)\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         baseURL: mobileUrl,

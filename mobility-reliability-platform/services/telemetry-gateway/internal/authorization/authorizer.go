@@ -39,13 +39,15 @@ type SnapshotReader interface {
 }
 
 type Snapshot struct {
-	Tenant       Tenant
-	Membership   Membership
-	Installation Installation
-	Trip         Trip
-	Assignment   DeviceAssignment
-	Consent      ConsentRevision
-	ConsentState ConsentState
+	// Empty means no withdrawal request exists; cancellation alone restores admission.
+	AccountDeletionState string
+	Tenant               Tenant
+	Membership           Membership
+	Installation         Installation
+	Trip                 Trip
+	Assignment           DeviceAssignment
+	Consent              ConsentRevision
+	ConsentState         ConsentState
 }
 
 type Tenant struct {
@@ -210,6 +212,13 @@ func evaluate(
 	now time.Time,
 ) error {
 	if now.IsZero() {
+		return ErrSnapshotUnavailable
+	}
+	switch s.AccountDeletionState {
+	case "", "cancelled":
+	case "pending", "processing", "failed", "completed":
+		return ingest.ErrBatchUnauthorized
+	default:
 		return ErrSnapshotUnavailable
 	}
 	if err := validateDocumentShapes(s, now); err != nil {

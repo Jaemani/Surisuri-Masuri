@@ -3,7 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const ignoredDirectories = new Set(['.git', 'node_modules'])
+const ignoredDirectories = new Set(['.git', 'node_modules', 'Pods', 'build', 'dist'])
 
 async function collectMarkdownFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true })

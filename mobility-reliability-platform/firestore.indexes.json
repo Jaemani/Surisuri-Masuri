@@ -41,6 +41,9 @@
         { "fieldPath": "__name__", "order": "ASCENDING" }
       ]
     }
+    ,{"collectionGroup":"accountDeletionRequests","queryScope":"COLLECTION","fields":[{"fieldPath":"state","order":"ASCENDING"},{"fieldPath":"due_at_ms","order":"ASCENDING"}]}
+    ,{"collectionGroup":"accountDeletionRequests","queryScope":"COLLECTION","fields":[{"fieldPath":"state","order":"ASCENDING"},{"fieldPath":"lease_until_ms","order":"ASCENDING"}]}
+    ,{"collectionGroup":"accountDeletionRequests","queryScope":"COLLECTION","fields":[{"fieldPath":"state","order":"ASCENDING"},{"fieldPath":"retry_at_ms","order":"ASCENDING"}]}
   ],
   "fieldOverrides": []
 }

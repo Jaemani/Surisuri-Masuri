@@ -1,0 +1,17 @@
+steps:
+  - name: gcr.io/cloud-builders/docker
+    env:
+      - DOCKER_BUILDKIT=1
+    args:
+      - build
+      - --file
+      - services/telemetry-gateway/Dockerfile
+      - --tag
+      - ${_IMAGE_URI}
+      - .
+images:
+  - ${_IMAGE_URI}
+options:
+  logging: CLOUD_LOGGING_ONLY
+substitutions:
+  _IMAGE_URI: us-central1-docker.pkg.dev/soo-ri/gcf-artifacts/surisuri-telemetry-gateway:latest

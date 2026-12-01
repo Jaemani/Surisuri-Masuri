@@ -1,0 +1,43 @@
+/* Generated from packages/design-tokens/tokens.json. Do not edit values here. */
+:root {
+  --color-brand-blue: #2080E0;
+  --color-brand-blue-rgb: 32, 128, 224;
+  --color-brand-navy: #183048;
+  --color-brand-navy-rgb: 24, 48, 72;
+  --color-primary: #146BC0;
+  --color-primary-rgb: 20, 107, 192;
+  --color-primary-pressed: #105798;
+  --color-primary-pressed-rgb: 16, 87, 152;
+  --color-primary-soft: #EAF3FD;
+  --color-primary-soft-rgb: 234, 243, 253;
+  --color-primary-border: #BAD4F0;
+  --color-primary-border-rgb: 186, 212, 240;
+  --color-ink: #183048;
+  --color-ink-rgb: 24, 48, 72;
+  --color-muted: #52667C;
+  --color-muted-rgb: 82, 102, 124;
+  --color-faint: #596D82;
+  --color-faint-rgb: 89, 109, 130;
+  --color-canvas: #F5F7FB;
+  --color-canvas-rgb: 245, 247, 251;
+  --color-surface: #FFFFFF;
+  --color-surface-rgb: 255, 255, 255;
+  --color-border: #DDE5EF;
+  --color-border-rgb: 221, 229, 239;
+  --color-subtle: #EEF2F7;
+  --color-subtle-rgb: 238, 242, 247;
+  --color-success: #247346;
+  --color-success-rgb: 36, 115, 70;
+  --color-success-soft: #EAF5EE;
+  --color-success-soft-rgb: 234, 245, 238;
+  --color-warning: #A85A14;
+  --color-warning-rgb: 168, 90, 20;
+  --color-warning-soft: #FFF3E5;
+  --color-warning-soft-rgb: 255, 243, 229;
+  --color-danger: #B42332;
+  --color-danger-rgb: 180, 35, 50;
+  --color-danger-soft: #FFF0F2;
+  --color-danger-soft-rgb: 255, 240, 242;
+  --color-on-primary: #FFFFFF;
+  --color-on-primary-rgb: 255, 255, 255;
+}

@@ -39,7 +39,7 @@ export type TripRecorderState = {
   activeSession: TripSessionSummary | null;
   lastCompletedSession: TripSessionSummary | null;
   pendingUploadCount: number;
-  errorCode: 'database_unavailable' | 'location_services_disabled' | 'capture_failed' | null;
+  errorCode: 'database_unavailable' | 'location_services_disabled' | 'precise_location_consent_required' | 'capture_failed' | null;
 };
 
 const previewInitialState: TripRecorderState = {
@@ -70,7 +70,7 @@ function createPreviewSession(): TripSessionSummary {
   };
 }
 
-export function useTripRecorder() {
+export function useTripRecorder(_telemetry?: unknown) {
   const [state, setState] = useState<TripRecorderState>(previewInitialState);
 
   const start = useCallback(async () => {
@@ -107,5 +107,5 @@ export function useTripRecorder() {
   const enableBackground = useCallback(async () => undefined, []);
   const refresh = useCallback(async () => undefined, []);
 
-  return { state, start, resume, stop, enableBackground, refresh };
+  return { state, start, resume, stop, suspendCapture: stop, revokeConsent: stop, enableBackground, refresh };
 }

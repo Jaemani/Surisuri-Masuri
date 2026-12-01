@@ -1,8 +1,12 @@
+import { createHash } from 'node:crypto';
 import { Timestamp, getFirestore, type DocumentData, type Firestore, type QueryDocumentSnapshot } from 'firebase-admin/firestore';
 import { DomainCommandError } from './canonical.js';
 import { DeviceTimelineProjectionError, replayDeviceRepairTimeline, type VerifiedRepairHeader, type VerifiedRepairItem } from './device-timeline-projector.js';
 import type { ConsoleDeviceRecord, ConsoleDeviceTimelineEntry, ConsoleLedgerEntry, ConsoleLedgerTransactionType, ConsoleProjectionName, ConsoleRepairRecord, ConsoleRepairSubsidyContext, DeviceTimelineEntry, MobileProductSnapshot, ProductProjectionStore } from './projection-types.js';
 import type { ActorContext, RepairStatus } from './types.js';
+import { readManagedResearchValidity } from './managed-research-erasure.js';
+import { maintenanceComponents, projectMaintenance, type MaintenanceEvent, type MaintenanceSnapshot } from './maintenance-projection.js';
+import { reviewMaintenanceReference } from './review-maintenance-reference.js';
 
 const MAX_PROJECTION_DOCUMENTS = 200;
 const MAX_LEDGER_TRANSACTIONS = 200;
@@ -14,7 +18,7 @@ const repairerVisibleStatuses = new Set<RepairStatus>(['assigned', 'scheduled', 
 export class FirestoreProductProjectionStore implements ProductProjectionStore {
   constructor(private readonly db: Firestore = getFirestore()) {}
 
-  async getMobileSnapshot(actor: ActorContext): Promise<MobileProductSnapshot> {
+  async getMobileSnapshot(actor: ActorContext, options: { includeMaintenance?: boolean } = {}): Promise<MobileProductSnapshot> {
     const tenant = this.db.collection('tenants').doc(actor.tenantId);
     if (actor.roles.some(isOperationalRole) || actor.roles.includes('auditor')) throw new DomainCommandError('ROLE_FORBIDDEN', 'Institution operators and auditors must use their purpose-specific surface.', 403);
     if (actor.roles.includes('repairer') && actor.roles.some((role) => role === 'beneficiary' || role === 'guardian')) throw new DomainCommandError('AMBIGUOUS_MOBILE_AUDIENCE', 'A mobile session must resolve to exactly one product audience.', 403);
@@ -26,11 +30,13 @@ export class FirestoreProductProjectionStore implements ProductProjectionStore {
       throw new DomainCommandError('PERSON_SCOPE_REQUIRED', 'The mobile product view requires an authorized person scope.', 403);
     }
 
-    const [person, assignments, workOrders, accounts] = await Promise.all([
+    const consentState = tenant.collection('consentStates').doc(consentStateDocumentId(actor.personId, 'precise_location'));
+    const [person, assignments, workOrders, accounts, preciseLocationConsent] = await Promise.all([
       tenant.collection('people').doc(actor.personId).get(),
       this.bounded(tenant.collection('deviceAssignments').limit(MAX_PROJECTION_DOCUMENTS + 1).get(), 'device assignments', actor.tenantId),
       this.bounded(tenant.collection('repairWorkOrders').limit(MAX_PROJECTION_DOCUMENTS + 1).get(), 'repair work orders', actor.tenantId),
       this.bounded(tenant.collection('subsidyAccounts').limit(MAX_PROJECTION_DOCUMENTS + 1).get(), 'subsidy accounts', actor.tenantId),
+      consentState.get(),
     ]);
     this.assertTenantDoc(person.data(), actor.tenantId, 'PERSON_NOT_FOUND');
     const matchingAssignments = assignments.filter((doc) => doc.data().person_id === actor.personId && activeAt(doc.data()));
@@ -54,7 +60,7 @@ export class FirestoreProductProjectionStore implements ProductProjectionStore {
     const eligibleAccounts = accounts.filter((doc) => doc.data().person_id === actor.personId && doc.data().status === 'active' && optionalString(doc.data(), 'account_id') === doc.id && Boolean(optionalString(doc.data(), 'policy_version_id')));
     if (eligibleAccounts.length > 1) throw new DomainCommandError('AMBIGUOUS_SUBSIDY_ACCOUNT', 'More than one active subsidy account is available.', 409);
     const account = eligibleAccounts[0];
-    const displayName = `이용자 ${shortCode(actor.personId)}`;
+    const displayName = displayNameOf(person.data(), '이용자');
     const accountData = account?.data();
     const allocated = safeMoney(accountData?.allocated_krw);
     const adjustment = safeSignedMoney(accountData?.adjustment_krw);
@@ -62,7 +68,12 @@ export class FirestoreProductProjectionStore implements ProductProjectionStore {
     const used = Math.max(allocated + adjustment - available, 0);
 
     return {
-      roleSession: { role: 'user', displayName: `${displayName} 님`, isDemo: false },
+      roleSession: { role: 'user', displayName, isDemo: false },
+      commandScope: {
+        beneficiaryId: actor.personId,
+        deviceId,
+        ...(preciseLocationConsent.exists && preciseLocationConsent.data()?.tenant_id === actor.tenantId && preciseLocationConsent.data()?.person_id === actor.personId && preciseLocationConsent.data()?.purpose_code === 'precise_location' && preciseLocationConsent.data()?.status === 'granted' && optionalString(preciseLocationConsent.data(), 'current_revision_id') ? { preciseLocationConsentRevisionId: preciseLocationConsent.data()!.current_revision_id as string } : {}),
+      },
       repairRequest: activeOrder ? await this.mobileWorkOrder(tenant, activeOrder) : null,
       device: {
         id: device.id,
@@ -71,6 +82,7 @@ export class FirestoreProductProjectionStore implements ProductProjectionStore {
         registeredAt: yearLabel(device.data()?.commissioned_at ?? device.data()?.created_at, '등록일 미확인'),
         status: mobileDeviceStatus(device.data()?.status),
         timeline: this.mobileTimeline(completedRepairs, completedRepairItems, device, actor.tenantId),
+        ...(options.includeMaintenance ? { maintenance: await this.mobileMaintenance(tenant, deviceId, completedRepairs, completedRepairItems) } : {}),
       },
       subsidy: {
         program: optionalString(accountData, 'program_name') ?? '전동보장구 수리 지원금',
@@ -85,6 +97,7 @@ export class FirestoreProductProjectionStore implements ProductProjectionStore {
 
   async getConsoleProjection(actor: ActorContext, projection: ConsoleProjectionName): Promise<unknown> {
     if (!actor.roles.some(isOperationalRole)) throw new DomainCommandError('ROLE_FORBIDDEN', 'Only institution operators may read the operations projection.', 403);
+    if (projection === 'research_analysis') return readManagedResearchValidity(this.db, actor.tenantId);
     const tenant = this.db.collection('tenants').doc(actor.tenantId);
     if (projection === 'services') return [{ name: '수리 상태 projection', detail: '서버 인증·권한 기반 목적 제한 조회', value: '연결됨', status: '정상', tone: 'success' }, { name: '원본 위치 보호', detail: '운영 DTO에 좌표·경로 미포함', value: '보호 중', status: '정상', tone: 'success' }];
 
@@ -162,9 +175,10 @@ export class FirestoreProductProjectionStore implements ProductProjectionStore {
   }
 
   private async repairerSnapshot(actor: ActorContext, tenant: FirebaseFirestore.DocumentReference): Promise<MobileProductSnapshot> {
-    const [jobs, tenantDoc] = await Promise.all([
+    const [jobs, tenantDoc, membership] = await Promise.all([
       this.bounded(tenant.collection('repairWorkOrders').where('repairer_firebase_uid', '==', actor.uid).limit(MAX_PROJECTION_DOCUMENTS + 1).get(), 'assigned repair work orders', actor.tenantId),
       tenant.get(),
+      tenant.collection('memberships').doc(actor.uid).get(),
     ]);
     this.assertTenantDoc(tenantDoc.data(), actor.tenantId, 'TENANT_NOT_FOUND');
     jobs.forEach(assertValidRepairDocument);
@@ -177,10 +191,11 @@ export class FirestoreProductProjectionStore implements ProductProjectionStore {
     ]);
     for (const person of people) this.assertTenantDoc(person.data(), actor.tenantId, 'PERSON_NOT_FOUND');
     for (const device of devices) this.assertTenantDoc(device.data(), actor.tenantId, 'DEVICE_NOT_FOUND');
-    const names = new Map(people.map((doc) => [doc.id, `이용자 ${optionalString(doc.data(), 'public_code') ?? shortCode(doc.id)}`]));
+    // Only the people referenced by this repairer's assigned work orders are resolved.
+    const names = new Map(people.map((doc) => [doc.id, displayNameOf(doc.data(), '이용자')]));
     const deviceById = new Map(devices.map((doc) => [doc.id, doc]));
     return {
-      roleSession: { role: 'repairer', displayName: displayNameOf(tenantDoc.data(), '수리 파트너'), isDemo: false },
+      roleSession: { role: 'repairer', displayName: membership.data()?.tenant_id === actor.tenantId && membership.data()?.firebase_uid === actor.uid ? displayNameOf(membership.data(), displayNameOf(tenantDoc.data(), '수리 파트너')) : displayNameOf(tenantDoc.data(), '수리 파트너'), isDemo: false },
       repairJobs: assigned.sort(byUpdatedDesc).map((job) => {
         const status = job.data().status as 'assigned' | 'scheduled' | 'in_progress' | 'repairer_submitted' | 'needs_correction' | 'center_verified';
         const device = deviceById.get(String(job.data().device_id));
@@ -243,7 +258,8 @@ export class FirestoreProductProjectionStore implements ProductProjectionStore {
     tenantId: string,
   ): DeviceTimelineEntry[] {
     try {
-      const headers: VerifiedRepairHeader[] = repairs.map((repair) => ({
+      const verifiedRepairs = repairs.filter((repair) => repair.data().source_quality === 'verified');
+      const headers: VerifiedRepairHeader[] = verifiedRepairs.map((repair) => ({
         repairId: requiredString(repair.data(), 'repair_id', 'CORRUPT_COMPLETED_REPAIR'),
         tenantId: requiredString(repair.data(), 'tenant_id', 'CORRUPT_COMPLETED_REPAIR'),
         deviceId: requiredString(repair.data(), 'device_id', 'CORRUPT_COMPLETED_REPAIR'),
@@ -251,7 +267,7 @@ export class FirestoreProductProjectionStore implements ProductProjectionStore {
         status: repair.data().status,
         sourceQuality: repair.data().source_quality,
       }));
-      const items: VerifiedRepairItem[] = nestedItems.map(({ repair, item }) => ({
+      const items: VerifiedRepairItem[] = nestedItems.filter(({ repair }) => verifiedRepairs.some((candidate) => candidate.id === repair.id)).map(({ repair, item }) => ({
         repairItemId: requiredString(item.data(), 'repair_item_id', 'CORRUPT_COMPLETED_REPAIR_ITEM'),
         tenantId: requiredString(item.data(), 'tenant_id', 'CORRUPT_COMPLETED_REPAIR_ITEM'),
         repairId: requiredString(repair.data(), 'repair_id', 'CORRUPT_COMPLETED_REPAIR_ITEM'),
@@ -309,12 +325,63 @@ export class FirestoreProductProjectionStore implements ProductProjectionStore {
     return { metrics: [{ label: '처리할 수리 요청', value: String(pending.length), suffix: '건', trend: '현재 기관 queue', tone: 'orange', icon: 'repair' }, { label: '예방점검 예정', value: String(inspections.length), suffix: '건', trend: '등록된 점검 일정', tone: 'purple', icon: 'check' }, { label: '누적 지원금 집행', value: moneyLabel(executed), suffix: '', trend: '기관 계정 합계', tone: 'green', icon: 'money' }, { label: '등록 기기', value: String(devices.length), suffix: '대', trend: '운영 projection 기준', tone: 'blue', icon: 'device' }], attention: first ? [{ icon: 'repair', color: 'orange', title: '확인할 수리 요청', description: `${names.get(String(first.data().requester_person_id)) ?? '이용자'} · ${safeOperationalIssue(first.data())}`, time: dateLabel(first.data().updated_at, '최근'), action: '확인하기', destination: 'repairs' }] : [], weeklyBars: ['월', '화', '수', '목', '금', '토', '일'].map((day, index) => ({ day, value: index === 3 ? pending.length : 0, ...(index === 3 ? { active: true } : {}) })), weeklyChange: '운영 데이터 기준' };
   }
 
+  private async mobileMaintenance(
+    tenant: FirebaseFirestore.DocumentReference, deviceId: string,
+    ownRepairs: QueryDocumentSnapshot[], ownItems: Array<{ repair: QueryDocumentSnapshot; item: QueryDocumentSnapshot }>,
+  ): Promise<MaintenanceSnapshot> {
+    const toEvents = (repairs: QueryDocumentSnapshot[], nested: Array<{ repair: QueryDocumentSnapshot; item: QueryDocumentSnapshot }>, forReference = false): MaintenanceEvent[] => repairs.flatMap((repair) => {
+      const data = repair.data(), occurredAt = timestampMillis(data.occurred_at);
+      if (data.tenant_id !== tenant.id || data.repair_id !== repair.id || data.status !== 'completed' || !Number.isFinite(occurredAt) || occurredAt <= 0 || !['verified', 'legacy_unverified'].includes(data.source_quality) || typeof data.device_id !== 'string') return [];
+      const components = [...new Set(nested.filter(({ repair: parent, item }) => parent.id === repair.id && item.data().tenant_id === tenant.id && item.data().repair_id === repair.id && item.data().repair_item_id === item.id && ['verified', 'legacy_unverified'].includes(item.data().source_quality) && (!forReference || !item.data().exclude_from_model && !item.data().scopeTest) && Number.isSafeInteger(item.data().quantity) && item.data().quantity > 0 && ['repair', 'replace', 'adjust'].includes(item.data().action_code) && maintenanceComponents.includes(item.data().category_code)).map(({ item }) => item.data().category_code))];
+      return [{ id: repair.id, tenantId: tenant.id, deviceId: data.device_id, occurredAt: new Date(occurredAt).toISOString(), components, quality: data.source_quality }];
+    });
+    const ownEvents = toEvents(ownRepairs, ownItems);
+    const testReference = reviewMaintenanceReference(tenant.id, deviceId, ownRepairs.some((repair) => {
+      const data = repair.data();
+      return data.tenant_id === tenant.id && data.device_id === deviceId && data.fixture_owner === 'app-review-v1'
+        && data.scopeTest === 'reviewer' && data.exclude_from_model === true && data.source === 'app_review_fixture';
+    }));
+    if (testReference) return { ...projectMaintenance({ tenantId: tenant.id, deviceId, asOf: new Date().toISOString(), ownEvents, referenceEvents: testReference, referenceStatus: 'available' }), mobilityDemo: true };
+    let referenceEvents: MaintenanceEvent[] = [], referenceStatus: MaintenanceSnapshot['referenceStatus'] = 'unavailable';
+    try {
+      // Bounded, on-demand current-tenant aggregation. No cross-tenant cache or retained model.
+      const [snapshot, people, devices, assignments, memberships] = await Promise.all([
+        tenant.collection('repairs').limit(MAX_PROJECTION_DOCUMENTS + 1).get(),
+        this.collection(tenant, 'people'), this.collection(tenant, 'devices'),
+        this.collection(tenant, 'deviceAssignments'), this.collection(tenant, 'memberships'),
+      ]);
+      if (snapshot.size > MAX_PROJECTION_DOCUMENTS) referenceStatus = 'limited';
+      else {
+        const personIds = new Set(people.filter((doc) => doc.data().status === 'active' && !doc.data().exclude_from_model && !doc.data().scopeTest).map((doc) => doc.id));
+        const eligibleMembers = memberships.filter((doc) => doc.data().firebase_uid === doc.id && personIds.has(doc.data().person_id) && activeAt(doc.data()) && Array.isArray(doc.data().roles) && doc.data().roles.includes('beneficiary') && !doc.data().exclude_from_model && !doc.data().scopeTest);
+        const deletions = eligibleMembers.length ? await this.db.getAll(...eligibleMembers.map((doc) => this.db.doc(`accountDeletionRequests/${doc.id}`))) : [];
+        const activePeople = new Set(eligibleMembers.filter((_, i) => !deletions[i]!.exists || deletions[i]!.data()?.state === 'cancelled').map((doc) => doc.data().person_id));
+        const activeDevices = new Set(devices.filter((doc) => doc.data().status === 'active' && !doc.data().exclude_from_model && !doc.data().scopeTest).map((doc) => doc.id));
+        const assignedDevices = new Set(assignments.filter((doc) => activeAt(doc.data()) && activePeople.has(doc.data().person_id) && activeDevices.has(doc.data().device_id)).map((doc) => doc.data().device_id));
+        const repairs = snapshot.docs.filter((doc) => doc.data().tenant_id === tenant.id && assignedDevices.has(doc.data().device_id) && !doc.data().exclude_from_model && !doc.data().scopeTest && doc.data().source !== 'app_review_fixture' && !['surisuri-review-beneficiary-v1', 'surisuri-review-repairer-v1'].includes(doc.data().created_by));
+        const items = [...ownItems];
+        const remaining = repairs.filter((repair) => !ownRepairs.some((own) => own.id === repair.id));
+        // At most ten parallel item reads; no per-request unbounded fan-out.
+        for (let i = 0; i < remaining.length; i += 10) {
+          const batches = await Promise.all(remaining.slice(i, i + 10).map(async (repair) => ({ repair, items: await this.bounded(repair.ref.collection('items').limit(21).get(), 'maintenance items', tenant.id, 20) })));
+          for (const batch of batches) for (const item of batch.items) items.push({ repair: batch.repair, item });
+        }
+        referenceEvents = toEvents(repairs, items, true); referenceStatus = 'available';
+      }
+    } catch {
+      // The person's existing repair flow remains usable if reference aggregation fails.
+      referenceStatus = 'unavailable';
+    }
+    return projectMaintenance({ tenantId: tenant.id, deviceId, asOf: new Date().toISOString(), ownEvents, referenceEvents, referenceStatus });
+  }
+
   private async collection(tenant: FirebaseFirestore.DocumentReference, name: string) { return this.bounded(tenant.collection(name).limit(MAX_PROJECTION_DOCUMENTS + 1).get(), name, tenant.id); }
   private async bounded(query: Promise<FirebaseFirestore.QuerySnapshot>, label: string, tenantId?: string, maximum = MAX_PROJECTION_DOCUMENTS) { const snapshot = await query; if (snapshot.size > maximum) throw new DomainCommandError('PROJECTION_LIMIT_EXCEEDED', `${label} exceeds the bounded projection limit.`, 503); if (tenantId && snapshot.docs.some((doc) => doc.data().tenant_id !== tenantId)) throw new DomainCommandError('CORRUPT_TENANT_SCOPE', `${label} contains an invalid tenant scope.`, 500); return snapshot.docs; }
   private assertTenantDoc(data: DocumentData | undefined, tenantId: string, code: string) { if (!data || data.tenant_id !== tenantId) throw new DomainCommandError(code, 'The requested projection resource is unavailable.', 404); }
 }
 
 function isOperationalRole(role: string) { return role === 'case_worker' || role === 'tenant_admin'; }
+function consentStateDocumentId(personId: string, purposeCode: string): string { return createHash('sha256').update(`${personId}\u001f${purposeCode}`).digest('hex'); }
 function activeAt(data: DocumentData | undefined) { const now = Date.now(); const validFrom = timestampMillis(data?.valid_from); const validTo = data?.valid_to === undefined || data?.valid_to === null ? Number.POSITIVE_INFINITY : timestampMillis(data.valid_to); return data?.status === 'active' && validFrom > 0 && validFrom <= now && validTo > now; }
 function assertUniqueActiveAssignments(assignments: QueryDocumentSnapshot[]) { const people = new Set<string>(); const devices = new Set<string>(); for (const assignment of assignments) { const person = requiredString(assignment.data(), 'person_id', 'CORRUPT_DEVICE_ASSIGNMENT'); const device = requiredString(assignment.data(), 'device_id', 'CORRUPT_DEVICE_ASSIGNMENT'); if (people.has(person) || devices.has(device)) throw new DomainCommandError('AMBIGUOUS_DEVICE_ASSIGNMENT', 'Active device assignments are not unique.', 409); people.add(person); devices.add(device); } }
 function assertValidRepairDocument(repair: QueryDocumentSnapshot) { if (!allRepairStatuses.has(repair.data().status)) throw new DomainCommandError('CORRUPT_REPAIR_DOCUMENT', 'A repair document has an unsupported status.', 500); requiredString(repair.data(), 'requester_person_id', 'CORRUPT_REPAIR_DOCUMENT'); requiredString(repair.data(), 'device_id', 'CORRUPT_REPAIR_DOCUMENT'); requiredPositiveInteger(repair.data(), 'revision', 'CORRUPT_REPAIR_DOCUMENT'); }

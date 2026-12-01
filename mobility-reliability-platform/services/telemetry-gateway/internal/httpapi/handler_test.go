@@ -15,6 +15,17 @@ import (
 	"github.com/Jaemani/Surisuri-Masuri/mobility-reliability-platform/services/telemetry-gateway/internal/telemetry"
 )
 
+func TestAPIHasCloudRunSafeProbeRoutes(t *testing.T) {
+	api := NewAPI(nil, nil).Routes()
+	for path, want := range map[string]int{"/health": http.StatusOK, "/ready": http.StatusServiceUnavailable} {
+		response := httptest.NewRecorder()
+		api.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path, nil))
+		if response.Code != want {
+			t.Fatalf("%s status = %d, want %d", path, response.Code, want)
+		}
+	}
+}
+
 func TestAPIIsNotReadyWithoutAdapters(t *testing.T) {
 	api := NewAPI(nil, nil).Routes()
 

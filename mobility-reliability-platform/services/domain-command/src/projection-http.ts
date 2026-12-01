@@ -15,7 +15,7 @@ interface ProjectionDependencies {
   resolveActor: (uidToken: string, appCheckToken: string, tenantCandidate: unknown) => Promise<ActorContext>;
 }
 
-const projectionNames = new Set<ConsoleProjectionName>(['dashboard', 'users', 'devices', 'repairs', 'ledger', 'inspections', 'partners', 'reports', 'services']);
+const projectionNames = new Set<ConsoleProjectionName>(['dashboard', 'users', 'devices', 'repairs', 'ledger', 'inspections', 'partners', 'reports', 'services', 'research_analysis']);
 
 export async function getMobileProductSnapshotHandler(request: ProjectionHttpRequestLike, response: HttpResponseLike, overrides?: Partial<ProjectionDependencies>) {
   return executeProjection(request, response, 'mobile', overrides);
@@ -37,7 +37,12 @@ async function executeProjection(request: ProjectionHttpRequestLike, response: H
     const app = getApps().length ? getApp() : initializeApp();
     const store = overrides?.store ?? new FirestoreProductProjectionStore(getFirestore(app));
     setPrivateResponseHeaders(response);
-    if (surface === 'mobile') return response.status(200).json(await store.getMobileSnapshot(actor));
+    setTenantResponseHeader(response, actor.tenantId);
+    if (surface === 'mobile') {
+      const option = request.query?.includeMaintenance;
+      if (option !== undefined && option !== '1') throw new DomainCommandError('INVALID_MAINTENANCE_OPTION', 'includeMaintenance must be 1.');
+      return response.status(200).json(await store.getMobileSnapshot(actor, { includeMaintenance: option === '1' }));
+    }
     const projection = exactQueryString(request.query?.projection, 'projection');
     if (!projectionNames.has(projection as ConsoleProjectionName)) throw new DomainCommandError('INVALID_PROJECTION', 'The requested operations projection is not supported.');
     return response.status(200).json(await store.getConsoleProjection(actor, projection as ConsoleProjectionName));
@@ -75,4 +80,9 @@ function setPrivateResponseHeaders(response: HttpResponseLike) {
   response.set?.('Cache-Control', 'private, no-store, max-age=0');
   response.set?.('Pragma', 'no-cache');
   response.set?.('X-Content-Type-Options', 'nosniff');
+}
+
+function setTenantResponseHeader(response: HttpResponseLike, tenantId: string) {
+  response.set?.('X-Tenant-Id', tenantId);
+  response.set?.('Access-Control-Expose-Headers', 'X-Tenant-Id');
 }

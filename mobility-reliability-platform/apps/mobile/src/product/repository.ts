@@ -21,6 +21,7 @@ import type {
   RepairerJobCommand,
 } from './types';
 
+import { validMaintenance } from './maintenance';
 export type ProductRepositoryErrorCode =
   | 'NOT_CONFIGURED'
   | 'AUTH_REQUIRED'
@@ -49,9 +50,40 @@ export class ProductRepositoryError extends Error {
 
 export interface ProductRepository {
   getSnapshot(): Promise<ProductSnapshot>;
+  getMaintenance?(): Promise<import('./maintenance').MaintenanceSnapshot>;
   createRepairRequest(input: CreateRepairRequestInput): Promise<RepairWorkOrder>;
   transitionRepairJob(input: RepairerJobCommand): Promise<RepairJob>;
   setRole(role: ProductRole): Promise<RoleSession>;
+  telemetry?: TelemetryCommandRepository;
+}
+
+export type TelemetryCommandScope = {
+  tenantId: string;
+  deviceId: string;
+  consentRevisionId: string;
+};
+
+export type TelemetryTripCommandResult = {
+  tenantId: string;
+  tripId: string;
+  deviceId: string;
+  installationId: string;
+  consentRevisionId: string;
+  clientSessionId: string;
+};
+
+export interface TelemetryCommandRepository {
+  getOwnerUid?(): string | null;
+  refreshScope?(): Promise<TelemetryCommandScope | null>;
+  manageConsent?(action: 'grant' | 'revoke', policyVersion: string, idempotencyKey: string): Promise<void>;
+  getScope(): TelemetryCommandScope | null;
+  registerInstallation(installationId: string): Promise<void>;
+  startTrip(input: {
+    clientSessionId: string;
+    installationId: string;
+    captureMode: 'foreground' | 'background';
+  }): Promise<TelemetryTripCommandResult>;
+  endTrip(input: { tripId: string; clientSessionId: string }): Promise<void>;
 }
 
 function copySnapshot(snapshot: ProductSnapshot): ProductSnapshot {
@@ -100,7 +132,7 @@ export class DemoProductRepository implements ProductRepository {
 
   async createRepairRequest(input: CreateRepairRequestInput): Promise<RepairWorkOrder> {
     const request: RepairWorkOrder = {
-      id: 'demo-request-new',
+      id: 'demo-request-043',
       title: input.title,
       createdAt: '2026년 8월 13일',
       status: 'received',
@@ -173,8 +205,9 @@ export type FirebaseProductRepositoryOptions = {
   appCheck: FirebaseAppCheckTokenProvider;
   /** Candidate tenant/person/device identifiers. The server remains authoritative. */
   tenantId: string;
-  beneficiaryId: string;
-  deviceId: string;
+  beneficiaryId?: string;
+  deviceId?: string;
+  ownerUid?: string;
   /** Required because the Domain Command contract requires this boolean. */
   defaultPublicFundingInvolved?: boolean;
   defaultRequestedAmountKrw?: number;
@@ -182,6 +215,10 @@ export type FirebaseProductRepositoryOptions = {
     snapshot?: string;
     createRepairRequest?: string;
     transitionRepairRequest?: string;
+    registerAppInstallation?: string;
+    startTelemetryTrip?: string;
+    endTelemetryTrip?: string;
+    managePreciseLocationConsent?: string;
   };
   /** Required when the runtime does not expose Web Crypto randomUUID. */
   createIdempotencyKey?: () => string;
@@ -193,6 +230,10 @@ export const mobileProductEndpoints = {
   snapshot: '/getMobileProductSnapshot',
   createRepairRequest: '/createRepairRequest',
   transitionRepairRequest: '/transitionRepairRequest',
+  registerAppInstallation: '/registerAppInstallation',
+  startTelemetryTrip: '/startTelemetryTrip',
+  endTelemetryTrip: '/endTelemetryTrip',
+  managePreciseLocationConsent: '/managePreciseLocationConsent',
 } as const;
 
 /**
@@ -206,14 +247,115 @@ export const mobileProductEndpoints = {
  */
 export class FirebaseProductRepository implements ProductRepository {
   private readonly options?: FirebaseProductRepositoryOptions;
+  private consentCommandQueue: Promise<void> = Promise.resolve();
+  private commandScope?: {
+    beneficiaryId: string;
+    deviceId: string;
+    preciseLocationConsentRevisionId?: string;
+  };
+  readonly telemetry: TelemetryCommandRepository = {
+    getOwnerUid: () => this.options?.ownerUid ?? null,
+    refreshScope: async () => { await this.getSnapshot(); return this.telemetry.getScope(); },
+    manageConsent: async (action, policyVersion, idempotencyKey) => {
+      // A revoke issued during a slow grant must be delivered after that grant,
+      // never acknowledged first and then accidentally overwritten by it.
+      const command = this.consentCommandQueue.catch(() => undefined).then(async () => {
+        const options = this.requireOptions();
+        const response = await this.request('POST', this.endpoint('managePreciseLocationConsent'), { tenantId: options.tenantId, action, policyVersion }, idempotencyKey);
+        const result = await readJson(response) as { consent?: { status?: unknown; revisionId?: unknown; policyVersion?: unknown } };
+        const consent = result?.consent;
+        if (!consent || consent.status !== (action === 'grant' ? 'granted' : 'withdrawn') || typeof consent.revisionId !== 'string' || !consent.revisionId || consent.policyVersion !== policyVersion) throw new ProductRepositoryError('INVALID_RESPONSE', 'Location consent response is invalid.');
+        if (action === 'revoke' && this.commandScope) delete this.commandScope.preciseLocationConsentRevisionId;
+        if (action === 'grant') {
+          await this.getSnapshot();
+          if (this.commandScope?.preciseLocationConsentRevisionId !== consent.revisionId) throw new ProductRepositoryError('PROJECTION_PENDING', 'Location consent is not ready.');
+        }
+      });
+      this.consentCommandQueue = command;
+      await command;
+    },
+    getScope: () => {
+      const options = this.requireOptions();
+      const scope = this.commandScope;
+      return scope?.preciseLocationConsentRevisionId
+        ? {
+            tenantId: options.tenantId,
+            deviceId: scope.deviceId,
+            consentRevisionId: scope.preciseLocationConsentRevisionId,
+          }
+        : null;
+    },
+    registerInstallation: async (installationId) => {
+      const options = this.requireOptions();
+      const response = await this.request(
+        'POST',
+        this.endpoint('registerAppInstallation'),
+        { tenantId: options.tenantId, installationId },
+        installationId,
+      );
+      decodeTelemetryCommandResult(await readJson(response), 'register_app_installation');
+    },
+    startTrip: async ({ clientSessionId, installationId, captureMode }) => {
+      const options = this.requireOptions();
+      const scope = this.telemetry.getScope();
+      if (!scope) {
+        throw new ProductRepositoryError(
+          'NOT_CONFIGURED',
+          'Current precise-location consent is required before recording can start.',
+        );
+      }
+      const response = await this.request(
+        'POST',
+        this.endpoint('startTelemetryTrip'),
+        {
+          tenantId: options.tenantId,
+          deviceId: scope.deviceId,
+          clientSessionId,
+          installationId,
+          consentRevisionId: scope.consentRevisionId,
+          captureMode,
+        },
+        clientSessionId,
+      );
+      return decodeTelemetryTripCommandResult(await readJson(response), {
+        tenantId: options.tenantId,
+        deviceId: scope.deviceId,
+        installationId,
+        consentRevisionId: scope.consentRevisionId,
+        clientSessionId,
+      });
+    },
+    endTrip: async ({ tripId, clientSessionId }) => {
+      const options = this.requireOptions();
+      const response = await this.request(
+        'POST',
+        this.endpoint('endTelemetryTrip'),
+        { tenantId: options.tenantId, tripId, clientSessionId },
+        tripId,
+      );
+      decodeTelemetryCommandResult(await readJson(response), 'end_telemetry_trip');
+    },
+  };
 
   constructor(options?: FirebaseProductRepositoryOptions) {
     this.options = options;
+    if (options?.beneficiaryId && options.deviceId) {
+      this.commandScope = { beneficiaryId: options.beneficiaryId, deviceId: options.deviceId };
+    }
   }
 
   async getSnapshot(): Promise<ProductSnapshot> {
     const response = await this.request('GET', this.endpoint('snapshot', true));
-    return decodeProductSnapshot(await readJson(response));
+    const snapshot = decodeProductSnapshot(await readJson(response));
+    if (!isRepairerProductSnapshot(snapshot) && snapshot.commandScope) this.commandScope = { ...snapshot.commandScope };
+    return snapshot;
+  }
+
+  async getMaintenance(): Promise<import('./maintenance').MaintenanceSnapshot> {
+    const response = await this.request('GET', `${this.endpoint('snapshot', true)}&includeMaintenance=1`);
+    const snapshot = decodeProductSnapshot(await readJson(response));
+    if (isRepairerProductSnapshot(snapshot) || !snapshot.device.maintenance) throw new ProductRepositoryError('INVALID_RESPONSE', 'Maintenance data is unavailable.');
+    return snapshot.device.maintenance;
   }
 
   async createRepairRequest(input: CreateRepairRequestInput): Promise<RepairWorkOrder> {
@@ -222,8 +364,9 @@ export class FirebaseProductRepository implements ProductRepository {
     if (title.length === 0) {
       throw new ProductRepositoryError('INVALID_RESPONSE', 'A repair request needs a non-empty issue summary.');
     }
-    if (!options.beneficiaryId || !options.deviceId) {
-      throw new ProductRepositoryError('NOT_CONFIGURED', 'Beneficiary and device scope are required for a repair command.');
+    const commandScope = this.commandScope;
+    if (!commandScope) {
+      throw new ProductRepositoryError('NOT_CONFIGURED', 'Refresh the authorized beneficiary snapshot before creating a repair request.');
     }
 
     const publicFundingInvolved = input.publicFundingInvolved ?? options.defaultPublicFundingInvolved;
@@ -237,8 +380,8 @@ export class FirebaseProductRepository implements ProductRepository {
 
     const body: Record<string, unknown> = {
       tenantId: options.tenantId,
-      beneficiaryId: options.beneficiaryId,
-      deviceId: options.deviceId,
+      beneficiaryId: commandScope.beneficiaryId,
+      deviceId: commandScope.deviceId,
       issueSummary: title,
       publicFundingInvolved,
     };
@@ -310,7 +453,7 @@ export class FirebaseProductRepository implements ProductRepository {
     return this.options;
   }
 
-  private endpoint(kind: 'snapshot' | 'createRepairRequest' | 'transitionRepairRequest', withTenant = false): string {
+  private endpoint(kind: keyof typeof mobileProductEndpoints, withTenant = false): string {
     const options = this.requireOptions();
     const path = options.endpoints?.[kind] ?? mobileProductEndpoints[kind];
     if (!path.trim()) throw new ProductRepositoryError('NOT_CONFIGURED', `${kind} endpoint is empty.`);
@@ -437,6 +580,43 @@ function decodeTransitionCommandResult(payload: unknown): string {
   return result.resourceId;
 }
 
+function decodeTelemetryCommandResult(payload: unknown, commandType: string): Record<string, unknown> {
+  const candidate = unwrapData(payload);
+  if (!candidate || typeof candidate !== 'object') {
+    throw new ProductRepositoryError('INVALID_RESPONSE', 'The telemetry command response is invalid.');
+  }
+  const result = candidate as Record<string, unknown>;
+  if (result.commandType !== commandType || typeof result.resourceId !== 'string') {
+    throw new ProductRepositoryError(
+      'INVALID_RESPONSE',
+      'The telemetry command response is missing its resource identity.',
+    );
+  }
+  return result;
+}
+
+function decodeTelemetryTripCommandResult(
+  payload: unknown,
+  expected: Omit<TelemetryTripCommandResult, 'tripId'>,
+): TelemetryTripCommandResult {
+  const result = decodeTelemetryCommandResult(payload, 'start_telemetry_trip');
+  if (
+    typeof result.tripId !== 'string' ||
+    result.resourceId !== result.tripId ||
+    result.tenantId !== expected.tenantId ||
+    result.deviceId !== expected.deviceId ||
+    result.installationId !== expected.installationId ||
+    result.consentRevisionId !== expected.consentRevisionId ||
+    result.clientSessionId !== expected.clientSessionId
+  ) {
+    throw new ProductRepositoryError(
+      'INVALID_RESPONSE',
+      'The telemetry trip response does not match the requested scope.',
+    );
+  }
+  return { ...expected, tripId: result.tripId };
+}
+
 function decodeProductSnapshot(payload: unknown): ProductSnapshot {
   const candidate = unwrapData(payload);
   if (!candidate || typeof candidate !== 'object') throw new ProductRepositoryError('INVALID_RESPONSE', 'The product snapshot response is invalid.');
@@ -446,6 +626,7 @@ function decodeProductSnapshot(payload: unknown): ProductSnapshot {
     device?: unknown;
     subsidy?: unknown;
     repairJobs?: unknown;
+    commandScope?: unknown;
   };
   const roleSession = snapshot.roleSession;
   if (!roleSession || (roleSession.role !== 'user' && roleSession.role !== 'repairer') || typeof roleSession.displayName !== 'string') {
@@ -460,6 +641,9 @@ function decodeProductSnapshot(payload: unknown): ProductSnapshot {
   if (!snapshot.device || !validDevice(snapshot.device) || !snapshot.subsidy || !validSubsidy(snapshot.subsidy)) {
     throw new ProductRepositoryError('INVALID_RESPONSE', 'The beneficiary snapshot is missing a valid device or subsidy projection.');
   }
+  if (snapshot.commandScope !== undefined && !validCommandScope(snapshot.commandScope)) {
+    throw new ProductRepositoryError('INVALID_RESPONSE', 'The beneficiary snapshot has an invalid command scope.');
+  }
   if (snapshot.repairRequest !== null && snapshot.repairRequest !== undefined && !validWorkOrder(snapshot.repairRequest)) {
     throw new ProductRepositoryError('INVALID_RESPONSE', 'The beneficiary snapshot has an invalid repair request.');
   }
@@ -468,11 +652,31 @@ function decodeProductSnapshot(payload: unknown): ProductSnapshot {
   }
   return {
     roleSession: { role: 'user', displayName: roleSession.displayName, isDemo: false },
+    ...(snapshot.commandScope ? { commandScope: { ...snapshot.commandScope } } : {}),
     repairRequest: snapshot.repairRequest ? { ...snapshot.repairRequest } : null,
-    device: { ...snapshot.device, timeline: snapshot.device.timeline.map((item) => ({ ...item })) },
+    // Deployed completed-repair DTOs retain this legacy wire label; UI uses semantic success.
+    device: { ...snapshot.device, timeline: snapshot.device.timeline.map((item) => ({ ...item, tone: (item.tone as string) === 'teal' ? 'success' as const : item.tone })) },
     subsidy: { ...snapshot.subsidy },
     ...(snapshot.repairJobs ? { repairJobs: snapshot.repairJobs.map((job) => ({ ...job })) } : {}),
   };
+}
+
+function validCommandScope(value: unknown): value is {
+  beneficiaryId: string;
+  deviceId: string;
+  preciseLocationConsentRevisionId?: string;
+} {
+  if (!value || typeof value !== 'object') return false;
+  const scope = value as {
+    beneficiaryId?: unknown;
+    deviceId?: unknown;
+    preciseLocationConsentRevisionId?: unknown;
+  };
+  return typeof scope.beneficiaryId === 'string' && scope.beneficiaryId.length > 0
+    && typeof scope.deviceId === 'string' && scope.deviceId.length > 0
+    && (scope.preciseLocationConsentRevisionId === undefined
+      || (typeof scope.preciseLocationConsentRevisionId === 'string'
+        && scope.preciseLocationConsentRevisionId.length > 0));
 }
 
 function unwrapData(payload: unknown): unknown {
@@ -495,6 +699,7 @@ function validDevice(value: unknown): value is DeviceSummary {
   const item = value as Partial<DeviceSummary>;
   return typeof item.id === 'string' && typeof item.name === 'string' && typeof item.registrationNumber === 'string'
     && typeof item.registeredAt === 'string' && (item.status === 'healthy' || item.status === 'attention')
+    && (item.maintenance === undefined || validMaintenance(item.maintenance, item.id))
     && Array.isArray(item.timeline) && item.timeline.every((timeline) => timeline && typeof timeline.id === 'string' && typeof timeline.date === 'string' && typeof timeline.title === 'string' && typeof timeline.detail === 'string');
 }
 

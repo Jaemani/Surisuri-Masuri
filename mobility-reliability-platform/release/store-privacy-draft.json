@@ -1,0 +1,100 @@
+{
+  "updatedAt": "2026-10-19",
+  "status": "source-audited-draft-not-published",
+  "bundleId": "com.jaemani.surisurimasuri",
+  "scope": "Native Firebase runtime; booth web is not evidence of native collection or working production GPS.",
+  "collectsData": true,
+  "tracking": false,
+  "reviewAccountInventory": {
+    "checkedAt": "2026-10-15",
+    "method": "Read-only Firebase Admin Auth user metadata scan; only aggregate counts output",
+    "totalUsers": 43,
+    "explicitReviewerDisplayNameMatches": 0,
+    "testPhoneConfigurationVerified": false,
+    "conclusion": "No explicitly reviewer-labeled user found; this is not proof of absence. No private phone, UID, name, or credential printed. No account created or permission changed."
+  },
+  "encryptionDraft": {
+    "appStoreAlgorithmsQuestion": "None of the algorithms mentioned above",
+    "basis": "Question excludes algorithms using/accessible through Apple's operating system. Podfile.lock has no BoringSSL/OpenSSL/gRPC/Firestore. ExpoCrypto iOS uses Apple CryptoKit/CommonCrypto; observed app calls are random UUID and SHA256 integrity hashing. No custom encryption implementation found.",
+    "status": "Source/dependency inspection, not independent final-binary reverse engineering",
+    "source": "https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance/"
+  },
+  "trackingBasis": "No advertising, data-broker integration, Analytics, Crashlytics, or tracking SDK found in mobile package.json. AppCheck fraud prevention is not advertising tracking. Recheck final archive/transitive manifests before publication.",
+  "answersReadyForEntry": [
+    {
+      "type": "Phone Number",
+      "linkedToIdentity": true,
+      "purposes": ["App Functionality"],
+      "tracking": false,
+      "evidence": "apps/mobile/src/product/firebaseRuntime.native.ts: signInWithPhoneNumber; Firebase Authentication phone credential"
+    },
+    {
+      "type": "User ID",
+      "linkedToIdentity": true,
+      "purposes": ["App Functionality"],
+      "tracking": false,
+      "evidence": "Firebase UID, signed ID-token requests, tenant membership and person scope; installed FirebaseAuth PrivacyInfo.xcprivacy declares linked UserID/AppFunctionality"
+    },
+    {
+      "type": "Device ID",
+      "linkedToIdentity": true,
+      "purposes": ["App Functionality"],
+      "tracking": false,
+      "evidence": "Native database.ts prepareTripSessionIdentity generates randomUUID once and persists app_metadata.installation_id across sessions. register_app_installation transmits it; firebase-store.ts stores installation_id with firebase_uid/tenant/app_check_app_id. It is a separate app-installation/device-level identifier, not merely the account UserID. No advertising or installation-ID analytics use was found."
+    },
+    {
+      "type": "Other User Content",
+      "linkedToIdentity": true,
+      "purposes": ["App Functionality"],
+      "tracking": false,
+      "evidence": "apps/mobile/src/product/repository.ts sends repair issue summary and structured work items; services/domain-command/src/firebase-store.ts persists requester_person_id and creator UID"
+    },
+    {
+      "type": "Other Diagnostic Data",
+      "linkedToIdentity": false,
+      "purposes": ["Analytics"],
+      "tracking": false,
+      "evidence": "apps/mobile/ios/Pods/FirebaseAuth/FirebaseAuth/Sources/Resources/PrivacyInfo.xcprivacy declares OtherDiagnosticData, linked=false, tracking=false, purpose=Analytics. This SDK diagnostic declaration does not imply Google Analytics is installed."
+    },
+    {
+      "type": "Other Financial Info",
+      "linkedToIdentity": true,
+      "purposes": ["App Functionality"],
+      "tracking": false,
+      "evidence": "Native repair requests/submissions transmit requestedAmountKrw and billedAmountKrw linked to requester/subsidy-account/work-order identity. This is not payment-card information or in-app purchase tracking."
+    },
+    {
+      "type": "Precise Location",
+      "linkedToIdentity": true,
+      "purposes": ["App Functionality", "Analytics"],
+      "tracking": false,
+      "evidence": "Planned shipping scope confirmed by root: default-off manual GPS trips, linked to Firebase UID/person/device/trip and institution mobility analysis. Optional explicit consent does not exempt ongoing collected coordinates from the label.",
+      "releaseGate": "This is the declaration for the GPS-included release, not proof that its deployment or physical-device capture works. Verify consent grant/revoke, logout/deletion capture stop, storage/upload/deletion, public policy and final native build before publishing/submitting."
+    }
+  ],
+  "conditionalAnswers": [
+    {
+      "type": "Name / Physical Address / Sensitive Info",
+      "candidate": { "linkedToIdentity": true, "purposes": ["App Functionality"], "tracking": false },
+      "condition": "The institutional database and public policy describe names/contact/beneficiary records. Reading imported server data is not itself off-device collection from this app. Inspect final forms and free-text stored fields before selecting these categories. Disability is Sensitive Info if actually collected. Do not assume every welfare-service user discloses disability in the app."
+    },
+    {
+      "type": "Customer Support / Email Address",
+      "candidate": { "linkedToIdentity": true, "purposes": ["App Functionality"], "tracking": false },
+      "condition": "Support uses external email. Review Apple optional-disclosure criteria against the actual form and support handling; do not mark as in-app collection merely because an email link exists, and do not automatically exempt it without all criteria."
+    }
+  ],
+  "notFoundInAppCollection": ["Contacts address-book access", "Photo/video uploads (camera currently QR decoding)", "Microphone recordings", "HealthKit", "Fitness uploads (motion purpose string is an SDK requirement, not proof of collection)", "Advertising ID", "Payment card details", "Google Analytics", "Crashlytics"],
+  "releaseBlockers": [
+    "Account deletion: source implementation is in progress; deployment/scheduled 7-day deletion E2E not verified by this audit. Public privacy/account pages still describe support-email/manual handling. Do not publish automatic-deletion completion claims until deployment E2E passes.",
+    "Location: native start rejects missing preciseLocationConsentRevisionId before capture. Consent grant/revoke and GPS implementation are being completed in parallel; this audit has not verified final native/runtime deployment. Prior deployment evidence does not establish telemetry functions/gateway live.",
+    "Source-only support default/sign-in logo changes after build 5 are not evidence of the archive contents; final build must be rebuilt and tested.",
+    "Final archive SDK privacy manifest and request network trace, retention/scheduler behavior and review-account scope remain unverified."
+  ],
+  "sources": [
+    "https://developer.apple.com/app-store/app-privacy-details/",
+    "https://firebase.google.com/docs/ios/app-store-data-collection",
+    "https://developer.apple.com/app-store/review/guidelines/",
+    "https://firebase.google.com/docs/auth/ios/phone-auth"
+  ]
+}

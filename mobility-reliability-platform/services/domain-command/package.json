@@ -9,6 +9,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "build:firebase": "node scripts/build-firebase.mjs",
     "check": "pnpm run typecheck",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --passWithNoTests",
@@ -21,8 +22,9 @@
   },
   "devDependencies": {
     "@types/node": "26.1.1",
+    "esbuild": "^0.25.12",
+    "firebase-tools": "15.24.0",
     "typescript": "6.0.3",
-    "vitest": "4.1.10",
-    "firebase-tools": "15.24.0"
+    "vitest": "4.1.10"
   }
 }

@@ -47,5 +47,6 @@ export function selectProductView(snapshot: ProductSnapshot) {
     device: snapshot.device,
     subsidy: snapshot.subsidy,
     repairJobs: snapshot.repairJobs ?? [],
+    commandScope: snapshot.commandScope,
   };
 }

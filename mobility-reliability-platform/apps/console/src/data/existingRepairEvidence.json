@@ -1,0 +1,27 @@
+{
+  "observedAt": "2026-10-15",
+  "source": "기존 Firebase 수리 이력 읽기 전용 분석",
+  "sourceRepairs": 136,
+  "eligibleRepairs": 134,
+  "deviceGroups": 21,
+  "accidentFlagRecords": 26,
+  "dateRange": ["2021-02-19", "2025-04-21"],
+  "excludedRecords": 2,
+  "trainPairs": 33,
+  "trainGroups": 8,
+  "testPairs": 7,
+  "testGroups": 3,
+  "cutoff": "2024-04-01",
+  "ridgeMAEDays": 12.770,
+  "medianBaselineMAEDays": 17.489,
+  "conditionalPairs": 93,
+  "datasetSha256": "fcca04571746290c4d1e0e5b2d6a1a3b8615d123a873868718abc3ce36e26f25",
+  "components": [
+    {"code": "wheel_tire", "label": "타이어·튜브", "repairRecords": 47, "accidentRecords": 9, "recurrencePairs": 30},
+    {"code": "brakes", "label": "제동장치", "repairRecords": 23, "accidentRecords": 7, "recurrencePairs": 12},
+    {"code": "seat_frame", "label": "시트·프레임", "repairRecords": 25, "accidentRecords": 7, "recurrencePairs": 14},
+    {"code": "controls", "label": "전자제어", "repairRecords": 15, "accidentRecords": 3, "recurrencePairs": 9},
+    {"code": "battery", "label": "배터리", "repairRecords": 4, "accidentRecords": 0, "recurrencePairs": 0},
+    {"code": "other", "label": "기타", "repairRecords": 48, "accidentRecords": 8, "recurrencePairs": 28}
+  ]
+}

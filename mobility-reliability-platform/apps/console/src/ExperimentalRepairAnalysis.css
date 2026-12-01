@@ -1,0 +1,41 @@
+.repair-analysis { margin-bottom: 24px; padding: 26px; }
+.repair-analysis-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.repair-analysis h2 { margin: 7px 0 10px; font-size: 23px; letter-spacing: -.7px; }
+.repair-analysis h3 { margin: 0 0 12px; font-size: 17px; }
+.repair-analysis p { color: #526078; font-size: 14px; line-height: 1.7; }
+.repair-analysis-tag { padding: 9px 12px; background: #edf2f8; border-radius: 9px; color: #435270; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.repair-analysis-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 24px 0; }
+.repair-analysis-stats article { border: 1px solid #e5eaf2; border-radius: 12px; padding: 18px; }
+.repair-analysis-stats span { display: block; color: #526078; font-size: 13px; }
+.repair-analysis-stats strong { display: block; margin: 8px 0; font-size: 32px; color: #1c2f4d; }
+.repair-analysis-stats small, .repair-analysis-score small { font-size: 14px; margin-left: 5px; }
+.repair-analysis-stats p { margin: 0; font-size: 12px; }
+.repair-analysis-tabs { display: flex; gap: 8px; border-bottom: 1px solid #e5eaf2; margin-bottom: 25px; }
+.repair-analysis-tabs button { border: 0; border-bottom: 3px solid transparent; background: transparent; color: #526078; padding: 12px 16px; cursor: pointer; font-weight: 700; }
+.repair-analysis-tabs button[aria-selected="true"] { border-color: #2877d3; color: #1d5ea9; }
+.repair-analysis button:focus-visible, .repair-analysis select:focus-visible, .repair-analysis summary:focus-visible { outline: 3px solid #2877d3; outline-offset: 3px; }
+.repair-analysis-columns { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; }
+.repair-analysis-note { font-size: 12px !important; margin-top: 4px; }
+.repair-analysis-table-scroll { overflow-x: auto; }
+.repair-analysis table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.repair-analysis th, .repair-analysis td { text-align: left; padding: 13px 9px; border-bottom: 1px solid #edf0f5; }
+.repair-analysis thead { background: #f5f7fa; color: #526078; }
+.repair-analysis tbody th { font-weight: 600; color: #243651; }
+.repair-interval-comparison { background: #f7f9fc; border-radius: 12px; padding: 22px; }
+.repair-analysis-score { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 13px 0; border-bottom: 1px solid #e5eaf2; gap: 6px; }
+.repair-analysis-score span { color: #334664; font-size: 14px; }
+.repair-analysis-score strong { font-size: 24px; color: #243651; }
+.repair-analysis-score em { font-style: normal; font-size: 11px; color: #64748b; grid-column: 1 / -1; }
+.repair-analysis-caveat { display: block; font-size: 13px; line-height: 1.7; color: #435270; }
+.repair-advice-preview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 26px; }
+.repair-advice-preview label { display: block; margin: 20px 0 8px; font-size: 13px; font-weight: 600; }
+.repair-advice-preview select { width: 100%; padding: 12px; border: 1px solid #d5ddeb; border-radius: 8px; color: #243651; background: white; font: inherit; }
+.repair-advice-preview article { border: 1px solid #dbe5f2; border-radius: 12px; background: #f6f9ff; padding: 24px; }
+.repair-advice-preview article span, .repair-advice-preview article small { color: #526078; font-size: 12px; }
+.repair-advice-preview article h3 { margin-top: 15px; }
+.repair-analysis-foot { border-top: 1px solid #e5eaf2; margin-top: 25px; padding-top: 17px; font-size: 12px; color: #64748b; display: flex; justify-content: space-between; gap: 20px; }
+.repair-analysis-foot details { max-width: 560px; }
+.repair-analysis-foot summary { cursor: pointer; color: #334664; }
+.repair-analysis-foot code { overflow-wrap: anywhere; font-size: 11px; }
+@media (max-width: 900px) { .repair-analysis-head, .repair-analysis-foot { flex-direction: column; }.repair-analysis-columns, .repair-advice-preview { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .repair-analysis { padding: 18px; }.repair-analysis-stats { grid-template-columns: minmax(0, 1fr); gap: 9px; }.repair-analysis-stats article { padding: 13px; }.repair-analysis-stats strong { font-size: 27px; }.repair-analysis h2 { font-size: 20px; }.repair-analysis-tabs button { padding: 12px; } }
