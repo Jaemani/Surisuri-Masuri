@@ -1,0 +1,20 @@
+{
+  "date": "2026-10-19",
+  "status": "source-supported-privacy-draft-not-published",
+  "finding": "Device ID should be added separately from User ID for the native GPS-included release.",
+  "answer": { "type": "Device ID", "linkedToIdentity": true, "purposes": ["App Functionality"], "tracking": false },
+  "evidence": [
+    { "file": "apps/mobile/src/telemetry/database.ts", "symbol": "prepareTripSessionIdentity", "behavior": "Random UUID generated once if absent, persisted in SQLite app_metadata.installation_id and reused in later sessions; clientSessionId is a separate per-session UUID." },
+    { "file": "apps/mobile/src/product/repository.ts", "symbol": "registerInstallation", "behavior": "Native telemetry registration transmits installationId off-device." },
+    { "file": "services/domain-command/src/firebase-store.ts", "behavior": "appInstallations stores installation_id alongside firebase_uid, tenant_id and app_check_app_id; trips and upload binding reuse the installation identity. Thus it is linked, although generated independently of the UID." },
+    { "file": "apps/mobile/src/product/firebaseRuntime.native.ts", "behavior": "Release AppCheck provider is appAttestWithDeviceCheckFallback; Firebase documents provider attestation/assertion or DeviceCheck-token collection for abuse prevention. No advertising/tracking purpose was identified." }
+  ],
+  "manifestInspection": {
+    "FirebaseAuth": "Installed SDK PrivacyInfo declares OtherDiagnosticData unlinked/Analytics/no tracking and UserID linked/AppFunctionality/no tracking; it does not substitute for app-owned UUID declarations.",
+    "AppCheck": "AppCheckCore 11.3.1 and FirebaseAppCheck 12.18.0 are installed. No AppCheck-named xcprivacy file was located under source Pods, including --no-ignore scan. This is NOT proof the archive lacks a transitive resource or that no SDK collection happens.",
+    "appOwnManifest": "Current ios/app/PrivacyInfo.xcprivacy has empty NSPrivacyCollectedDataTypes and NSPrivacyTracking=false. Review final generated/archive privacy report separately; empty source array does not populate or validate App Store privacy answers. Native manifest changes are owned by the native release agent."
+  },
+  "scopeLimit": "No live App Store writes or legally binding publication performed. Source does not demonstrate that the installation UUID itself is used for analytics, so only App Functionality is recommended for Device ID; movement analysis remains a separate Precise Location declaration.",
+  "sources": ["https://developer.apple.com/app-store/app-privacy-details/", "https://firebase.google.com/docs/ios/app-store-data-collection"],
+  "draft": "../../release/store-privacy-draft.json"
+}

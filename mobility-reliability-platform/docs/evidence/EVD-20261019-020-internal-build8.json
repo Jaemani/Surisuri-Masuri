@@ -1,0 +1,97 @@
+{
+  "date": "2026-10-19",
+  "appAppleId": "6818762810",
+  "bundleId": "com.jaemani.surisurimasuri",
+  "version": "1.0.0",
+  "build": "8",
+  "distribution": "TestFlight Internal Only; no public App Review submission",
+  "archive": {
+    "path": "/Users/jaeman/Library/Developer/Xcode/Archives/2026-10-19/app 10-19-26, 11.09 PM.xcarchive",
+    "createdLocal": "2026-10-19 23:09 Asia/Seoul",
+    "method": "Xcode Product Archive after owner unlocked Mac",
+    "signatureDeepStrict": "passed",
+    "logo": "Actual compiled AppIcon60x60@2x.png converted losslessly from iPhone PNG and visually inspected; approved blue/navy service symbol present",
+    "motionPurpose": "Built artifact matches persistent Expo configuration",
+    "locationPurposesPresent": true,
+    "entitlements": {
+      "team": "JAZ95S4DTM",
+      "appAttest": "production",
+      "push": "production",
+      "debuggable": false
+    },
+    "bundleMarkers": [
+      {
+        "marker": "#146BC0",
+        "present": true
+      },
+      {
+        "marker": "#183048",
+        "present": true
+      },
+      {
+        "marker": "surisuri-review-beneficiary-v1",
+        "present": true
+      },
+      {
+        "marker": "019a0180-1a10-7ef1-8e01-000000000001",
+        "present": true
+      }
+    ],
+    "sha256": {
+      "mainJsBundle": "cf29c95e77c4e38e31736418421e8bd3e0b4969d8f214375f92075b8131e1273",
+      "assetsCar": "4e36b921087e103343c46bd6832d09e00771693b68fd739458bafbbb731386b8",
+      "infoPlist": "c4780ec80218479ded16faa8ca405aa97240eb694e5f2c363871678e351cab1b"
+    }
+  },
+  "upload": {
+    "completed": true,
+    "xcodeObserved": "Uploaded to Apple; Build Number8; Today at11:12PM",
+    "method": "Authenticated existing Xcode account; TestFlight Internal Only",
+    "appStoreProcessing": "Complete; build8 Ready to Test observed before assignment; Testing after group assignment and independent page reload",
+    "internalGroupBuildAdded": true,
+    "warnings": [
+      "Upload Symbols Failed: prebuilt hermesvm.framework dSYM absent for UUID BE274A23-47CC-3F5A-9E98-8474553DF5A8. Apple binary upload succeeded; Hermes crash symbolication remains a follow-up."
+    ],
+    "internalGroup": {
+      "name": "출시 전 아이폰 점검",
+      "id": "add0d636-876c-4268-aa83-738c1ada3d5e",
+      "testers": 1,
+      "builds": 2,
+      "build8Status": "Testing; expires in90days",
+      "persistedAfterReload": true,
+      "publicLink": false,
+      "externalTestersAdded": false
+    },
+    "exportCompliance": {
+      "saved": true,
+      "answer": "None of the algorithms mentioned above",
+      "basis": "App uses platform-provided network security; app source Crypto usages are UUID generation and SHA256 digests, not a custom cipher implementation. No new contract or certification checkbox presented.",
+      "sources": [
+        "https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption",
+        "https://developer.apple.com/help/app-store-connect/manage-app-information/determine-and-upload-app-encryption-documentation"
+      ],
+      "persisted": "Ready to Test/Testing after save"
+    }
+  },
+  "verification": {
+    "mobileRetest": "388 tests/38 files pass; 2026-10-19 23:05:51 KST; duration5.28s",
+    "accountStatusUnauthenticatedProbe": "manageAccountDeletion status endpoint returned401 AUTH_REQUIRED; not an authenticated device proof",
+    "nativeLoginVerified": false,
+    "actualGpsVerified": false,
+    "deviceControlAvailable": false,
+    "ownerInstalledBuildObserved": "1.0.0(7), iPhone12/iOS26.5.2; build8 installation/result requested, not yet observed"
+  },
+  "security": {
+    "keychainAclChanged": false,
+    "appCheckBypass": false,
+    "autoGpsCollection": false,
+    "operationalDataModified": false
+  },
+  "relatedEvidence": [
+    "EVD-20261019-015-native-auth-initialization.json",
+    "EVD-20261019-018-isolated-reviewer-fixture.json",
+    "EVD-20261019-019-logo-palette-verification.json"
+  ],
+  "update": "../product-updates/UPD-20261019-20-internal-build8.json",
+  "next": "Owner updates to1.0.0(8) in TestFlight and reports actual Firebase initialization outcome. Public release remains held; InternalOnly build8 cannot be used for public release, a later distribution build is required."
+}

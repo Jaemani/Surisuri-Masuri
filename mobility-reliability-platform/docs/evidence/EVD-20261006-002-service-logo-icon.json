@@ -1,0 +1,36 @@
+{
+  "date": "2026-10-06",
+  "request": "Use the existing running service logo for the iOS app icon; do not redesign the service",
+  "source": "apps/console/src/App.tsx BrandMark, rendered at http://127.0.0.1:19007",
+  "sourceLocation": "Dashboard top-left brand",
+  "changes": [
+    "Reuse exact BrandMark paths, wheel geometry, white mark, #6177EF background and #FFD575 sparkle",
+    "Remove the previous dark outer background and differently proportioned icon geometry",
+    "Use an opaque square background; iOS applies its own corner mask",
+    "Update iOS icon asset and increment build number to 3"
+  ],
+  "verification": {
+    "bothPathsMatchRuntimeSvg": true,
+    "icon1024SquareNoAlpha": true,
+    "archiveCreated": true,
+    "archivePath": "/Users/jaeman/Library/Developer/Xcode/Archives/2026-10-06/app 10-6-26, 3.30 PM.xcarchive",
+    "compiledArchiveIconVisuallyInspected": true,
+    "signatureVerified": true,
+    "motionPurposeRegressionPasses": true,
+    "uploadConfirmed": true,
+    "uploadObservation": "Xcode Upload completed with warnings; existing Hermes dSYM warning remains",
+    "appleProcessingVerified": false
+  },
+  "submissionAttempt": {
+    "result": "Unable to Add for Review",
+    "appleRequiredItems": [
+      "Content Rights Information",
+      "Privacy Policy URL",
+      "Choose a build",
+      "Contact Information",
+      "Required age ratings questions",
+      "Korean Support URL"
+    ],
+    "submittedForReview": false
+  }
+}

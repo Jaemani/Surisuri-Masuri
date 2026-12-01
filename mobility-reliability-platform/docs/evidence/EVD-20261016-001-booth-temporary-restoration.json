@@ -1,0 +1,35 @@
+{
+  "date": "2026-10-16",
+  "authorization": "Owner explicitly requested temporary restoration on the same addresses using the same code.",
+  "deployment": {
+    "project": "soo-ri",
+    "sites": ["surisuri-booth", "surisuri-booth-console"],
+    "config": "firebase.booth.temporary.json",
+    "source": "Preserved October 15 static exports, not a rebuild of current production source.",
+    "mobileTreeSha256": "e2962c2e6cf4c44a026c65b1339e4e24fd4d5441b5729c5ebc144e296a14d469",
+    "consoleTreeSha256": "d7385ceb517adf5cc980f2390d5db7a906ae07917d4e145302b152eb7f691714",
+    "staticFiles": 39,
+    "cliResult": "Uploaded/finalized both versions; CLI exited 1 when release POST reported the console version was already current active. Independent public verification, not CLI exit status, establishes recovery.",
+    "functionsAndSupport": "Not deployed or changed.",
+    "automaticExpiry": "Not configured; temporary use ends only after a subsequent explicit disable."
+  },
+  "publicVerification": {
+    "http200": [
+      "https://surisuri-booth.web.app/?role=user",
+      "https://surisuri-booth.web.app/?role=repairer",
+      "https://surisuri-booth-console.web.app/",
+      "https://surisuri-booth.firebaseapp.com/",
+      "https://surisuri-booth-console.firebaseapp.com/"
+    ],
+    "headers": "connect-src 'self', frame-ancestors 'none', noindex/nofollow retained.",
+    "chromium": "All three roles passed: user device timeline/repair navigation; repairer public-code match; console beneficiary list and default name sort. No JavaScript errors, HTTP response failures or unexpected external API requests.",
+    "webkit": "Not run: matching Playwright WebKit executable missing. No Safari/iPhone verification claimed.",
+    "screenshots": "artifacts/private/booth-restoration-20261016/; inspected all three Chromium screenshots.",
+    "browserReport": "artifacts/private/booth-restoration-20261016/verification.json",
+    "script": "scripts/verify-restored-booth.mjs"
+  },
+  "securityBoundary": "No login required for preserved booth mock repositories. Static exports scanned for private-key/production Firebase endpoint patterns; no forbidden file/pattern detected. No live Firebase user access added. This is not native GPS or production authorization evidence.",
+  "retirementGuards": "General booth build/QR/publish commands remain blocked; original firebase.booth.json still has zero active targets. Explicit temporary config is the only new restoration path; all eight existing retirement-guard tests pass.",
+  "history": "Supersedes current-availability claims in EVD-20261015-004; historical retirement evidence remains unchanged.",
+  "productUpdate": "../product-updates/UPD-20261016-01-booth-temporary-restoration.json"
+}

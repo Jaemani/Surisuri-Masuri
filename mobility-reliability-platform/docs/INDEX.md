@@ -20,7 +20,9 @@
 14. [모바일·운영 콘솔 제품 경험 방향](./plans/PRODUCT_EXPERIENCE_DIRECTION.md) — 두 표면의 사용자 과업, 정보구조, 개인정보·시각 원칙
 15. [Firebase 제품 연결 handoff](./handoffs/FIREBASE_PRODUCT_CONNECTION.md) — command endpoint, projection 공백, 다른 환경 실행 경계
 16. [Mac·iOS Runbook](./development/MAC_IOS_RUNBOOK.md) — clean Mac, Simulator/iPhone, signing, 실기기 증거 경계
-17. [2026-08-15 Mac 일회성 인수인계](./handoffs/MAC_CONTINUATION_HANDOFF_2026-08-15.md) — 첫 Mac 세션의 순서·중단 조건·첫 커밋 기준; 최초 실기기 결과 반영 뒤 삭제 가능
+17. [2026-08-15 Mac 일회성 인수인계](./handoffs/MAC_CONTINUATION_HANDOFF_2026-08-15.md) — 이번 Mac 세션에서 소비된 역사 기록; 최신 판단은 CURRENT_STATUS와 EVD-20260815-001 사용
+18. [스토어 출시 정책 준비도](./plans/RELEASE_POLICY_READINESS_2026-08-15.md) — Apple·Google 정책, signing·privacy·deletion·background location 출시 차단 게이트
+19. [iOS App Store 출시 검토](./plans/APP_STORE_RELEASE_REVIEW_2026-09-05.md) — 실제 Firebase 연결·native build와 현재 제출 차단 항목
 
 ## 2. 질문별 기준 문서
 
@@ -33,6 +35,7 @@
 | Firebase, Go, domain command와 worker의 책임은 무엇인가 | [시스템 아키텍처](./architecture/SYSTEM_ARCHITECTURE.md) | [ADR-0007](./decisions/ADR-0007-firebase-first-hybrid.md), [ADR-0011](./decisions/ADR-0011-domain-command-worker-boundaries.md) |
 | pending receipt를 누가 어떻게 복구하는가 | [Telemetry 복구 실행계획](./plans/TELEMETRY_RECOVERY_PLAN.md) | [ADR-0017](./decisions/ADR-0017-fenced-ingest-recovery.md), [ADR-0018](./decisions/ADR-0018-generation-pinned-read-only-classifier.md), [ADR-0019](./decisions/ADR-0019-current-forward-recovery-authorization.md), [ADR-0020](./decisions/ADR-0020-two-pass-forward-reconciliation.md), [ADR-0021](./decisions/ADR-0021-bounded-forward-recovery-worker.md), [ADR-0022](./decisions/ADR-0022-atomic-cleanup-transition-attempt-closure.md), [ADR-0023](./decisions/ADR-0023-fenced-cleanup-lease-claim.md), [ADR-0024](./decisions/ADR-0024-immutable-cleanup-dry-run-target.md), [ADR-0025](./decisions/ADR-0025-generation-pinned-cleanup-delete-and-audit.md), [ADR-0026](./decisions/ADR-0026-fenced-cleanup-execution-ledger-and-expiry-finalization.md), [ADR-0027](./decisions/ADR-0027-paired-read-only-cleanup-absence-attestation.md), [ADR-0028](./decisions/ADR-0028-progress-aware-expired-cleanup-takeover.md), [ADR-0029](./decisions/ADR-0029-durable-artifact-phase-cleanup-execution.md), [ADR-0030](./decisions/ADR-0030-atomic-cleanup-expiry-finalization.md), [ADR-0031](./decisions/ADR-0031-phase-preserving-cleanup-retry-hold-disposition.md), [ADR-0032](./decisions/ADR-0032-bounded-cleanup-terminal-orchestration.md), [forward path 리포트](./reports/human/HR-20260721-09-fenced-forward-admission.md), [claim·cleanup transition 리포트](./reports/human/HR-20260721-10-recovery-claims-cleanup-transition.md), [action outcome·attempt failure 리포트](./reports/human/HR-20260722-17-forward-recovery-outcome.md), [authorization disposition 리포트](./reports/human/HR-20260722-18-authorization-disposition.md), [bounded worker 리포트](./reports/human/HR-20260722-20-bounded-forward-recovery-worker.md), [cleanup attempt closure 리포트](./reports/human/HR-20260722-21-cleanup-transition-attempt-closure.md), [cleanup lease 리포트](./reports/human/HR-20260722-22-fenced-cleanup-lease-claim.md), [cleanup target 리포트](./reports/human/HR-20260722-23-immutable-cleanup-dry-run-target.md), [cleanup delete 리포트](./reports/human/HR-20260722-24-generation-pinned-cleanup-delete.md), [cleanup ledger 리포트](./reports/human/HR-20260722-25-cleanup-execution-ledger.md), [signed absence 리포트](./reports/human/HR-20260722-26-signed-cleanup-absence-audit.md), [cleanup takeover 리포트](./reports/human/HR-20260722-27-progress-aware-cleanup-takeover.md), [durable phase execution 리포트](./reports/human/HR-20260722-28-durable-cleanup-phase-execution.md), [cleanup expiry finalization 리포트](./reports/human/HR-20260722-29-atomic-cleanup-expiry-finalization.md), [cleanup retry·hold 리포트](./reports/human/HR-20260723-30-cleanup-retry-hold-disposition.md), [ADR-0016](./decisions/ADR-0016-immutable-telemetry-artifact-lineage.md) |
 | 데이터 구조와 이관 기준은 무엇인가 | [Target Domain Model](./data/TARGET_DOMAIN_MODEL.md) | [Legacy Inventory](./data/LEGACY_DATA_INVENTORY.md), [Migration Gates](./data/MIGRATION_GATES.md) |
+| 성동구 Firebase 데이터는 어떻게 교정됐는가 | [표준 구조 교정 결과](./data/CANONICAL_FIREBASE_MIGRATION_2026-08-26.md) | [Target Domain Model](./data/TARGET_DOMAIN_MODEL.md), [Migration Gates](./data/MIGRATION_GATES.md) |
 | ML·AI가 무엇을 판단하고 무엇을 하지 않는가 | [데이터·ML·AI 계획](./plans/DATA_ML_AI_PLAN.md) | [ADR-0006](./decisions/ADR-0006-model-and-llm-responsibility.md), [R07 dataset 결정](./decisions/ADR-0040-r07-quality-dataset-contract.md), [R07 실행 Runbook](./development/ML_R07_RUNBOOK.md) |
 | 어떤 결과를 완료로 인정하는가 | [검증·증거 계획](./plans/VALIDATION_AND_EVIDENCE_PLAN.md) | [증거 인덱스](./evidence/README.md) |
 | 정기보고와 회의록을 어떻게 작성하는가 | [보고·회의 계획](./plans/REPORTING_AND_MEETING_PLAN.md) | [리포트 운영 인덱스](./reports/README.md), [문서 운영 정책](./DOCUMENTATION_POLICY.md) |
@@ -55,6 +58,7 @@
 | calibration 표본이 부족할 때 어떻게 판단을 유보하는가 | [R11](./reports/fixed/2026-10-15.md) | [EVD-20260813-026](./evidence/2026-08-product.md#evd-20260813-026--r11-calibration-estimability와-판단-유보) |
 | 근거형 보고서의 생성·검토·발행을 어떻게 분리하는가 | [R12](./reports/fixed/2026-10-31.md) | [EVD-20260813-027](./evidence/2026-08-product.md#evd-20260813-027--r12-fact-bundle과-근거-연결형-fallback-보고서), [EVD-20260813-032](./evidence/2026-08-product.md#evd-20260813-032--unsupported-candidate-claim-disposition) |
 | 모바일·콘솔을 Firebase에 어떻게 연결하는가 | [Firebase 제품 연결 handoff](./handoffs/FIREBASE_PRODUCT_CONNECTION.md) | [Domain Command README](../services/domain-command/README.md), [ADR-0043](./decisions/ADR-0043-welfare-center-repair-operations-product-core.md) |
+| iOS·Android 스토어 출시 전에 무엇이 차단되는가 | [스토어 출시 정책 준비도](./plans/RELEASE_POLICY_READINESS_2026-08-15.md), [iOS App Store 출시 검토](./plans/APP_STORE_RELEASE_REVIEW_2026-09-05.md) | [릴리스 계획](./plans/RELEASE_PILOT_DEMO_PLAN.md), [Mac·iOS Runbook](./development/MAC_IOS_RUNBOOK.md), [위험 등록부](./plans/RISK_REGISTER.md) |
 | telemetry orphan·stale receipt를 어떻게 분류하는가 | [Reconciliation Runbook](./development/TELEMETRY_RECONCILIATION_RUNBOOK.md) | [ADR-0017](./decisions/ADR-0017-fenced-ingest-recovery.md) |
 
 ## 3. 계획과 실제의 분리
@@ -69,9 +73,9 @@
 
 계획이 실제보다 앞서거나 뒤처져도 계획 문서를 성취 기록처럼 고쳐 쓰지 않는다. 차이는 해당 회차 정기리포트의 `실제 진행 입력란`과 증거 링크에 남긴다.
 
-## 4. 2026-08-14 현재 검증된 구현 경계
+## 4. 2026-08-15 현재 검증된 구현 경계
 
-현재 상태의 단일 기준은 [CURRENT_STATUS](./handoffs/CURRENT_STATUS.md)다. 요약하면 제품·데이터·AI의 local 선행 구현은 R12까지 존재하지만, production Firebase wiring, 실제 iPhone lifecycle, field data·calibration, LLM worker, report writer/persistence, pilot은 아직 완료되지 않았다. 과거 시점의 상세 기록은 아래 historical snapshot으로 보존한다.
+현재 상태의 단일 기준은 [CURRENT_STATUS](./handoffs/CURRENT_STATUS.md)다. 요약하면 제품·데이터·AI의 local 선행 구현은 R12까지 존재하고 Mac의 iOS Simulator native development build와 제품 흐름을 확인했지만, production Firebase wiring, 실제 iPhone lifecycle, field data·calibration, LLM worker, report writer/persistence, store release와 pilot은 아직 완료되지 않았다. 과거 시점의 상세 기록은 아래 historical snapshot으로 보존한다.
 
 ## 4.1 2026-08-11 모바일 업로드 historical snapshot
 

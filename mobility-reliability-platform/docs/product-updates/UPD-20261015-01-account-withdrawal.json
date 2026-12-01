@@ -1,0 +1,14 @@
+{
+  "date": "2026-10-15",
+  "change": "Add native in-app withdrawal initiation, seven-day cancellation period, status and cancellation for beneficiary, repairer and unlinked authenticated accounts.",
+  "policy": {
+    "graceDays": 7,
+    "effectiveAt": "Original request dueAt; retries never move the withdrawal date.",
+    "repairRetention": "Three Asia/Seoul calendar months from effectiveAt, last-day clamped; retain only minimal structured dispute facts, not names/contact/GPS/free-text notes.",
+    "localCopy": "Explicitly disclosed: device-local telemetry database is erased immediately after accepted request and cannot be restored by cancellation."
+  },
+  "implementation": "Source only. Identity/AppCheck/recent-auth HTTP boundary, durable cancellation/lease/retry, canonical plus observed legacy erasure adapters, exact object generations, persisted pre-mutation target manifest and fifteen-minute scheduled worker are implemented.",
+  "safety": "Production request requires BOTH ACCOUNT_DELETION_ENABLED and ACCOUNT_ERASURE_INVENTORY_VERIFIED. Neither was enabled. No live personal data was deleted, no worker/API was deployed and no new native build was uploaded.",
+  "releaseBlocked": true,
+  "verification": "../evidence/EVD-20261015-001-account-withdrawal.json"
+}

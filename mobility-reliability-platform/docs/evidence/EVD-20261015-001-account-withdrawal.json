@@ -1,0 +1,41 @@
+{
+  "date": "2026-10-15",
+  "checks": {
+    "backendDeletionUnitTests": 27,
+    "backendDeletionUnitResult": "pass",
+    "newFirestoreEmulatorTests": 4,
+    "newFirestoreEmulatorResult": "pass; isolated demo-domain-command project, JAVA_HOME Homebrew OpenJDK21",
+    "mobileAccountClientPhoneAndTokenTests": 17,
+    "mobileAccountClientPhoneAndTokenResult": "pass",
+    "fullMobileSuite": "304 passed (root independently reran latest source)",
+    "fullBackendSuite": "70 passed, 33 emulator tests skipped in ordinary unit run (root independently reran latest source)",
+    "deletionCombinedEmulatorSuite": "31 passed:27 unit plus4 isolated Firestore lifecycle/worker/retention tests",
+    "mobileAndBackendTypecheck": "pass",
+    "gitDiffCheck": "pass",
+    "firebaseBuildBundle": "pass; source build only, no deployment",
+    "emulatorCommand": "rtk proxy env JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home PATH=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home/bin:$PATH pnpm --filter @mobility-reliability/domain-command exec firebase emulators:exec --config ../../firebase.json --project demo-domain-command --only firestore 'pnpm exec vitest run test/account-deletion-emulator.test.ts test/account-deletion.test.ts test/account-erasure-plan.test.ts'",
+    "emulatorCwd": "mobility-reliability-platform"
+  },
+  "liveReadOnlyInventory": {
+    "project": "soo-ri",
+    "rootCollectionCounts": { "admins": 1, "guardians": 1, "repairStationsLegacy": 40, "repairs": 136, "selfChecks": 19, "tenants": 1, "user_welfare_reports": 1, "users": 32, "vehicles": 106, "welfare_tasks": 11 },
+    "canonicalCounts": { "memberships": 31, "privatePeople": 32, "people": 32, "deviceAssignments": 32, "devices": 106, "repairs": 135, "inspections": 18, "externalIdentifiers": 331, "importRecords": 334 },
+    "output": "Aggregate counts and sampled field names only; no names, phones, UIDs, record values or credentials emitted.",
+    "storage": { "softDeleteSeconds": 604800, "lifecycleDeleteAfterDays": 30, "retentionPolicy": null, "versioning": null },
+    "storageVerification": "Node Storage SDK stream failed; authenticated read-only storage.googleapis.com JSON metadata fallback succeeded.",
+    "source": "../../services/domain-command/scripts/check-account-erasure-inventory.mjs"
+  },
+  "remainingGates": [
+    "Verify complete legacy/private source, backup and secondary export coverage; current scan is bounded to20,000 documents/depth8 and fails closed beyond limits.",
+    "Resolve precise-location physical-erasure deadline against actual bucket seven-day soft-delete policy; policy was not changed. Phone-only verified orphan accounts do not unnecessarily require bucket availability.",
+    "Gateway authorization still needs server-side pending-account denial, not merely mobile upload and control-plane/Firestore denial.",
+    "Run real native phone authentication/AppCheck and withdrawal/cancellation UI tests with reserved review fixture; no real account deletion test performed.",
+    "Deploy manageAccountDeletion, required Firestore indexes/rules and scheduled worker under least-privilege permissions before shipping source-dependent native login; both activation flags remain false.",
+    "Verify durable target manifest retries, Firestore/GCS provider operations, orphan Auth erasure and three-month retained-record purge end-to-end in staging.",
+    "Review legal basis, institution/team controller responsibility and backup erasure before public policy promises. Source deletes completed UID queue and erasure manifest immediately after Auth deletion, retrying incomplete child cleanup in subsequent worker runs; retained dispute facts use random unlinkable record IDs.",
+    "Rebuild/upload native binary; build5 does not contain these changes."
+  ],
+  "submission": "Not submitted by this workstream.",
+  "liveWrites": false,
+  "relatedUpdate": "../product-updates/UPD-20261015-01-account-withdrawal.json"
+}

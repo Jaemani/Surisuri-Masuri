@@ -1,0 +1,7 @@
+{
+  "date": "2026-10-19",
+  "summary": "Apple validated build6, export-compliance response saved, distribution build6 selected and persisted; actual Apple Included Assets service logo visually verified. Precise Location and Device ID declarations saved as draft.",
+  "evidence": ["docs/evidence/EVD-20261019-008-asc-build6-selection.json"],
+  "appleSupportCase": "103001513945; old management-header/list icon mismatch reported and receipt confirmed; no reply yet",
+  "notCompleted": ["App Review submission", "App Privacy publication", "management-header icon refresh", "account-erasure activation", "physical-device GPS end-to-end verification"]
+}

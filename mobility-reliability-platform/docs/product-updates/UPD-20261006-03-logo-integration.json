@@ -1,0 +1,11 @@
+{
+  "date": "2026-10-06",
+  "change": "Integrated brand artwork into existing UI instead of placing a white-backed poster on the screen.",
+  "mobile": "Transparent 34px pictorial mark alongside service name; left aligned, matching screen background and content inset.",
+  "console": "Restored 12px-radius light blue frame with inner padding around transparent symbol.",
+  "assetProcessing": "Built-in image editor used for background extraction; local crops create compact symbol. Owner's original opaque App Store icon remains unchanged.",
+  "prompt": "Remove white background only; preserve logo symbol, navy/blue palette and Korean wordmark; transparent PNG.",
+  "transparentAsset": "apps/mobile/assets/service-logo-transparent.png",
+  "verification": "Published booth screenshots visually inspected; 18 captures plus 3 full-page captures, no page errors; mobile typecheck and booth build pass.",
+  "native": "Same mobile component included in signed build 5; Xcode upload completed with existing Hermes dSYM warning. Apple post-processing and review submission not verified."
+}

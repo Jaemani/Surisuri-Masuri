@@ -1,0 +1,15 @@
+{
+  "date": "2026-10-19",
+  "environment": "local source inspection and synthetic temporary-directory tests only",
+  "status": "local-tool-and-reingestion-guard-tested-not-production-erasure",
+  "implemented": ["deterministic subject-scoped HMAC export-filter plan", "default read-only dry-run CLI", "exact plan-digest confirmation for local apply", "private exclusions ledger respected by subsequent exports", "shared exporter/eraser writer lock", "cumulative dataset-lineage artifact invalidation", "local receipt that explicitly refuses global/derived-artifact completion claims"],
+  "reingestionTrapFixed": "Legacy cloud repair redaction preserves vehicle/time/category facts; the former exporter could re-export them after local filtering. export_existing_repairs.mjs now checks private erasure exclusions before adding rows and serializes with the erasure writer lock.",
+  "tests": [
+    { "command": "rtk proxy node --test scripts/local-repair-export-erasure.test.mjs", "passed": 9, "failed": 0, "scope": "determinism, exact subject filtering, other subject preservation, request/hash/key validation, zero-write dry-run, synthetic atomic apply, future-export exclusion, lock contention, missing-ledger fail-closed, idempotency, cumulative artifact invalidation" },
+    { "command": "rtk proxy pnpm --filter @mobility-reliability/domain-command exec vitest run test/account-deletion.test.ts test/account-erasure-plan.test.ts", "passed": 27, "failed": 0, "scope": "existing pure deletion state and erasure planning regressions" }
+  ],
+  "notDone": ["no real dataset or key read/output by the new CLI", "no real source dataset overwrite", "no cloud IAM/policy/data/Auth changes", "no worker activation", "no native changes", "no App Review submission", "no consumer-enforced derived artifact invalidation or durable cloud export receipt integration"],
+  "priorInfrastructureInventory": "EVD-20261015-006-erasure-infrastructure-inventory.json remains the historical Oct15 snapshot; root separately verifies the owner-approved Oct19 raw-bucket policy change",
+  "activationRunbook": "../../release/account-erasure-activation-gates.json",
+  "limitations": "HMAC exports remain pseudonymous while linkable keys/aliases/copies exist. A local erasure receipt is not proof of erasure from all models, archives, institution originals or provider backup windows. Keep automatic erasure flags false pending the precise runbook gates."
+}

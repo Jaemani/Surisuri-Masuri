@@ -1,0 +1,10 @@
+{
+  "date": "2026-10-19",
+  "change": "iOS App Check 제공자 초기화를 Firebase 시작 전에 수행하도록 누락을 교정했다. 공식 Expo 플러그인과 중복 초기화를 방지하는 지속적인 순서 검사를 추가했다.",
+  "environment": "Source/native guard and signed iOS1.0.0(9) archive passed; internal-only upload completed2026-10-20 00:00KST; Apple processing and compliance saved; existing one-owner group build9 Testing verified after reload",
+  "data": "Owner account/tenant read-only audit confirms active beneficiary and allowed iOS app. No account or operational data changes.",
+  "verification": "Actual native startup guard failed before fix, passes after fix; bootstrap8, mobile388, combined palette/bootstrap24 tests pass; TypeScript passes",
+  "limitations": "Physical AppCheck token acquisition and Firebase home entry remain unverified. Public review held.",
+  "humanReview": "Owner reported build8 security-token initialization error and authorized ongoing Firebase repair; user phone outcome pending",
+  "evidence": "../evidence/EVD-20261019-021-native-appcheck-bootstrap.json"
+}

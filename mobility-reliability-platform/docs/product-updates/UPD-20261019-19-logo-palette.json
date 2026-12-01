@@ -1,0 +1,11 @@
+{
+  "date": "2026-10-19",
+  "change": "모바일·기관 대시보드 주요색을 승인 로고의 파랑·남색으로 통일하고 공통 JSON 색상 토큰과 생성 CSS 드리프트 검사를 도입했다. 청록색 주요 행동과 보라색 선택 표시는 제거했다. 정상·완료는 의미색 녹색을 유지한다.",
+  "environment": "Local browser mock previews and source verification; console Firebase-mode build only, no public deployment",
+  "data": "Browser local mock only; live isolated Firebase account verification is recorded separately",
+  "verification": "Token16, mobile388, console79 tests and both TypeScript checks pass; Playwright14 pass2 skipped, final no-update rerun; actual before/after visual comparison passed within palette scope",
+  "exclusions": "Actual iPhone login/AppCheck/GPS, full design-system completion and public App Store submission are not claimed. Internal build8 uploaded in later EVD020; public review remains held.",
+  "humanReview": "Owner requested logo-aligned blue/navy; resulting screens are available for owner review locally",
+  "evidence": "../evidence/EVD-20261019-019-logo-palette-verification.json",
+  "qa": "../../design-qa.md"
+}

@@ -1,0 +1,13 @@
+{
+  "date": "2026-10-19",
+  "scope": "Public support availability and native source link wiring only, not inbox delivery or full physical-device UX.",
+  "publicChecks": [
+    {"url": "https://surisuri-support.web.app/", "status": 200, "authenticationRequired": false, "approvedTeamAndSupportEmailPresent": true},
+    {"url": "https://surisuri-support.web.app/privacy.html", "status": 200, "authenticationRequired": false},
+    {"url": "https://surisuri-support.web.app/account.html", "status": 200, "authenticationRequired": false}
+  ],
+  "nativeWiring": "ServiceHelp.tsx renders an accessibilityRole=link 문의하기 action calling Linking.openURL with the validated service URL, handles failures via Alert, and is included in FirebaseSignInScreen.tsx (before login) and UserScreens.tsx settings.",
+  "test": "pnpm --filter @mobility-reliability/mobile exec vitest run src/product/serviceLinks.test.ts: 14 passed. HTTPS defaults, blank/absent build environment, invalid explicit overrides, localhost/IP/credential-bearing/example/booth URL rejection covered.",
+  "notClaimed": ["Test support email actually sent", "Physical-device browser transition inspected", "Published seven-day automatic deletion", "Public privacy copy matched to final seven-type declaration"],
+  "privacyCaveat": "Current public deletion/privacy pages describe the email-assisted process and three-month minimal dispute retention; they do not yet advertise the pending automatic seven-day worker. Do not mark privacy/deletion release gates complete from these HTTP checks."
+}

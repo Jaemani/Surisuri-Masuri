@@ -1,0 +1,22 @@
+{
+  "date": "2026-10-15",
+  "scope": "Local console experimental panel only, existing demo repository, no Firebase writes or production deployment",
+  "sourceEvidence": "EVD-20261015-001-existing-repair-experiment.json",
+  "ui": "이동 데이터 분석 / 기존 수리 이력 기반 점검 분석",
+  "features": ["Verified anonymous aggregate evidence", "Component support counts including battery abstention", "Exploratory Ridge versus median conditional interval MAE", "Interactive evidence-based guidance rule preview", "Explicit not-live-tenant / not-user-prediction boundary"],
+  "checks": {
+    "consoleTestsPassed": 56,
+    "newAdviceTests": 9,
+    "consoleTypecheck": "pass",
+    "consoleBuild": "pass",
+    "playwrightPageErrors": 0,
+    "tabletHorizontalOverflow": false,
+    "mobileWidthPanelAndDocumentOverflow": false,
+    "playwrightFlows": ["aggregate evidence", "recorded-history self-check", "explicit current issue referral", "unknown history abstention"],
+    "visuallyInspected": ["desktop analysis panel", "desktop advice panel"]
+  },
+  "screenshots": ["../../artifacts/private/model-review/analysis-desktop.png", "../../artifacts/private/model-review/advice-desktop.png", "../../artifacts/private/model-review/analysis-tablet.png", "../../artifacts/private/model-review/analysis-mobile-width.png"],
+  "boundaries": ["No client-side private export or identity join", "No synthetic model metrics", "No model risk probability / safety grade / maintenance deadline", "Rule preview is not a device-specific result", "No automatic alert deployment"],
+  "existingSnapshotImpact": "Mobility analytics screenshot intentionally changes because the new panel is above the existing GPS workspace; needs reviewed snapshot update, not blanket regeneration",
+  "links": ["../reports/EXISTING_DATA_MODEL_PLAN_2026-10-15.md", "../reports/EXISTING_DATA_MODEL_RESEARCH_2026-10-15.md"]
+}

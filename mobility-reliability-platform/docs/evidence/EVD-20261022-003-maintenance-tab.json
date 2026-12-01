@@ -1,0 +1,97 @@
+{
+  "id": "EVD-20261022-003",
+  "date": "2026-10-22",
+  "title": "Tenant-scoped maintenance tab and compact GPS controls",
+  "scope": "Implemented mobile UI and Firebase projection; source/emulator/browser checks, not physical iPhone verification",
+  "implementation": {
+    "tab": "점검·관리",
+    "data": "Existing authenticated snapshot endpoint, includeMaintenance=1 only on demand",
+    "personal": "Own device component counts/last recorded repair, including legacy history with explicit quality label",
+    "reference": "Current tenant only; eligible active beneficiaries/devices/assignments; deletion-pending subjects and fixture/model-excluded records excluded",
+    "model": "Fixed-alpha log-interval ridge; conditional observed recurrence only, median primary; no failure probability, deadline, or validated accuracy claim",
+    "suppression": "At least10 recurrence pairs/5devices per component for reference; personal regression requires2 own events and20model pairs; metadata suppressed for unsupported cohorts",
+    "fallback": "Missing/old history is not healthy; unsupported intervals withheld; general checks and seasonal/self-reported pattern tips remain available",
+    "privacy": "No raw GPS, names, other device histories, identifiers or persisted answers in aggregate DTO; no stored model",
+    "ui": "GPS stop action uses a separate full-width row; short optional-feature copy; explicit web checked/expanded states",
+    "names": "Own beneficiary display_name and repairer's assigned customer names only, not privatePeople/raw contacts"
+  },
+  "verification": {
+    "mobileTests": 396,
+    "additionalHttpCase": "opt-in query validation passed",
+    "domainEmulatorTests": 35,
+    "mobileTypecheck": "pass",
+    "domainTypecheck": "pass",
+    "playwrightFlows": 7,
+    "viewports": [
+      320,
+      390,
+      430
+    ],
+    "screenshots": "artifacts/maintenance-20261022; inspected GPS and maintenance screens",
+    "visualBaselines": "Seven browser flows passed again without snapshot updates after intentional baseline review",
+    "redGreen": "320px GPS same-row regression failed with -46px separation before fix; passes with separate row after fix",
+    "domainUnitTests": 91,
+    "realReferenceProjection": {
+      "scope": "Read-only latest server projection against one existing assigned beneficiary in operational tenant; no Auth sign-in or writes",
+      "activeAssignedBeneficiaries": 30,
+      "referenceStatus": "available",
+      "parts": {
+        "wheel_tire": {
+          "pairs": 30,
+          "devices": 13,
+          "medianDays": 43.2
+        },
+        "brakes": {
+          "pairs": 12,
+          "devices": 6,
+          "medianDays": 28.1
+        },
+        "seat_frame": {
+          "pairs": 14,
+          "devices": 7,
+          "medianDays": 37.3
+        }
+      },
+      "unsupported": [
+        "battery",
+        "controls",
+        "other"
+      ],
+      "selectedOwnHistoryCount": 0,
+      "personalRegression": "Suppressed correctly; not verified on a sufficiently populated personal history"
+    }
+  },
+  "deployment": {
+    "firebaseProject": "soo-ri",
+    "function": "getMobileProductSnapshot",
+    "state": "ACTIVE",
+    "revision": "getmobileproductsnapshot-00003-get",
+    "updatedAt": "2026-10-21T21:40:23.686148669Z",
+    "unauthenticatedRequest": "401 AUTH_REQUIRED",
+    "scope": "Only mobile snapshot function; no rules/IAM/operational data changes",
+    "native": "After terminal signing failures, Xcode GUI archive succeeded. Build10 uploaded through App Store Connect (not Internal Only) on2026-10-22 at08:19KST; Organizer shows Uploaded to Apple. Deep strict codesign verification passed, archive CFBundleVersion10. ASC currently Processing; installation and public review submission not complete. Hermes dSYM upload warning remains. No keychain protections weakened.",
+    "nativeArchive": "/Users/jaeman/Library/Developer/Xcode/Archives/2026-10-22/app 10-22-26, 8.16 AM.xcarchive",
+    "reviewMetadata": "Dedicated review beneficiary phone and fixed verification code plus both role instructions saved in App Review Information. Distribution remains Prepare for Submission; selected build6 pending build10 processing. App Privacy7data types remain draft."
+  },
+  "physicalDeviceFollowup": {
+    "userReport": "Owner confirms login and GPS permission request on installed app; installed build not independently identified in this report.",
+    "readOnlyServerCheck": "Operational and isolated review tenant Firestore metadata and raw GCS tenant prefixes checked without outputting coordinates, tokens or private IDs.",
+    "reviewTenant": { "consentStates": 1, "activeInstallations": 1, "endedTrips": 1, "tripDurationSeconds": 44.161, "ingestReceipts": 0, "rawObjects": 0 },
+    "operationalTenant": { "consentStates": 0, "appInstallations": 0, "trips": 0, "ingestReceipts": 0, "rawObjects": 0 },
+    "rawStorageVerification": "GCS JSON list API200 for both tenant prefixes; no next page. SDK listing hit ERR_STREAM_PREMATURE_CLOSE, so used authenticated read-only REST instead.",
+    "logging": "Cloud Logging entries:list403; no IAM expansion performed.",
+    "verdict": "Authenticated consent/start/end persisted, but no server-stored GPS coordinate batch verified. Asked owner to record one foreground minute then end; no fabricated upload or synthetic GPS used as proof."
+  },
+  "limitations": [
+    "Owner reports login and GPS permission success; actual GPS raw upload remains unverified with zero server receipts/objects",
+    "Owner's ordinary account has no active device assignment; do not connect someone else's device without identifying ownership",
+    "Test tenant repair histories are mock, never counted as collected evidence/model performance",
+    "Frozen134-record evaluation does not certify this current-tenant filtered on-demand model",
+    "Public App Store review not submitted: build10 processing, privacy draft and automatic account-erasure activation gates remain open"
+  ],
+  "related": [
+    "../reports/FINAL_PRESENTATION_PREDICTION_PLAN_2026-10-22.md",
+    "./EVD-20261022-001-repair-prediction-audit.json",
+    "./EVD-20261022-004-review-fixture-enrichment.json"
+  ]
+}

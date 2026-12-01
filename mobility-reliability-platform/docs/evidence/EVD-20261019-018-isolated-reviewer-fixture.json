@@ -1,0 +1,99 @@
+{
+  "date": "2026-10-19",
+  "status": "live-config-and-isolated-fixtures-verified-native-build8-required",
+  "source": {
+    "tenant": "019a0180-1a10-7ef1-8e01-000000000001",
+    "reservedAuthUids": [
+      "surisuri-review-beneficiary-v1",
+      "surisuri-review-repairer-v1"
+    ],
+    "fullModeAuthAccounts": 2,
+    "fullModeCreateOnlyDocuments": 8,
+    "userOnlyAuthAccounts": 1,
+    "userOnlyCreateOnlyDocuments": 7,
+    "fixtureProjectionTests": 8,
+    "modelExclusionSyntheticTests": 6,
+    "selfTestChecks": 11
+  },
+  "approvalScope": "Root relayed explicit owner approval to replace ALL10 legacy test-phone code mappings, preserving original Auth users and Firestore records; create only the two isolated fictional fixture accounts and their dedicated mock tenant records.",
+  "privateBackup": "artifacts/private/legacy-test-phone-retirement-backup-20261019.json; original0600 backup preserved; codes/tokens never printed",
+  "configReplacementExecuted": true,
+  "fixtureProvisioningExecuted": true,
+  "nativeAppCheckPhoneE2EVerified": false,
+  "originalAuthOrOperationalRecordsDeleted": false,
+  "erasureFlagsChanged": false,
+  "appStoreUpload": false,
+  "plan": "../../release/reviewer-fixture-plan.json",
+  "configReplacement": {
+    "retiredLegacyTestCodeMappings": 10,
+    "registeredReservedMappings": 2,
+    "precondition": "Two fresh live reads exactly matched original private backup and approved suffix1230..1239 scope; no owner or reserved number in retired map.",
+    "updateMask": "signIn.phoneNumber.testPhoneNumbers",
+    "postcondition": "Exact new two-map verified, phone enabled unchanged, all other configuration fields unchanged.",
+    "oldAuthUsersMutated": 0,
+    "originalBackupPreserved": true,
+    "codesOrTokensPrinted": false
+  },
+  "liveFixtureAudit": {
+    "enabledAuthExactReservedUidAndFixtureClaims": 2,
+    "ownedMockDocuments": 8,
+    "roles": [
+      "beneficiary",
+      "repairer"
+    ],
+    "operationalTenantMemberships": 0,
+    "gpsConsentStates": 0,
+    "gpsTrips": 0,
+    "sourceIdsUuid": true,
+    "assignedMockWorkOrders": 1,
+    "directOperationalRecordWrites": 0
+  },
+  "emulator": {
+    "mobileApiTestsPassed": 5,
+    "unexpectedFailures": 0,
+    "project": "demo-isolated-reviewer-api",
+    "coverage": "Actual Admin Firestore data plus real membership/tenant/app checks and mobile/console HTTP DTO handlers: user own device/request, repairer own assigned job,403 wrong operational tenant,403 unlinked fake-role identity,403 staff dashboard for beneficiary,403 wrong app; no consent/trip writes.",
+    "cryptoBoundary": "Only token/AppCheck provider verifiers stubbed with opaque synthetic strings. No production token fabricated; not a native attestation proof."
+  },
+  "restPhoneCredentialValidation": {
+    "identitiesVerified": 2,
+    "provider": "Normal Firebase sendVerificationCode and signInWithPhoneNumber REST using exact registered fictional numbers only",
+    "signedUidMatchesReserved": 2,
+    "actualProductionApiWithoutAppCheck": [
+      {
+        "role": "beneficiary",
+        "status": 401,
+        "code": "APP_CHECK_REQUIRED"
+      },
+      {
+        "role": "repairer",
+        "status": 401,
+        "code": "APP_CHECK_REQUIRED"
+      }
+    ],
+    "codesTokensApiKeysPrinted": false,
+    "newFixtureAuthSignInMetadataMayUpdate": true,
+    "nativeDeviceProof": false
+  },
+  "buildCompatibility": {
+    "installedTestFlight7": "Canonical-only routing cannot load new mock tenant; expected403 product API.",
+    "requiresSource8": "Exact reserved UID routing to dedicated UUID tenant plus auth fixes/new UI. Not archived or uploaded by this task; native end-to-end remains pending.",
+    "canonicalMembershipWorkaroundUsed": false
+  },
+  "privateCredentials": {
+    "file": "artifacts/private/firebase-review-test-accounts-20261019.txt",
+    "mode": "0600",
+    "compatibilityWarningAtTop": true,
+    "legacyListMarkedRetired": true,
+    "legacyListOriginalBodyAndMapBackupPreserved": true
+  },
+  "notPerformed": [
+    "Original Auth user deletion or credential mutation",
+    "Original operational data deletion or overwrite",
+    "GPS consent grants or collection",
+    "Erasure flag activation",
+    "IAM expansion or AppCheck bypass",
+    "Native build/archive/upload",
+    "App Store review submission"
+  ]
+}

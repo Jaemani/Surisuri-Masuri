@@ -1,0 +1,35 @@
+{
+  "date": "2026-10-15",
+  "appAppleId": "6818762810",
+  "version": "1.0.0",
+  "observedVia": "Authenticated App Store Connect UI",
+  "selectedBuild": "5",
+  "binaryState": "Validated",
+  "includedAssetsIcon": "Approved blue/navy service symbol on white",
+  "managementHeaderIcon": "Still old purple symbol; not represented as updated",
+  "iconControl": "No separate iOS icon upload field in App Information; Apple documents icon submission via Xcode build",
+  "source": "https://developer.apple.com/help/app-store-connect/manage-app-information/add-an-app-icon/",
+  "reviewStatus": "Prepare for Submission",
+  "submittedForReview": false,
+  "exportCompliance": {
+    "answer": "None of the algorithms mentioned above",
+    "saved": true,
+    "verifiedInUI": "Missing Compliance removed; build row displays Has App Clip: NO",
+    "basis": "No independent encryption implementation; ExpoCrypto uses Apple OS hashing/CryptoKit; native Firebase Auth/AppCheck Pods have no BoringSSL/OpenSSL/gRPC"
+  },
+  "privacyDraft": {
+    "configuredTypes": ["Phone Number", "User ID", "Other User Content", "Other Financial Info", "Other Diagnostic Data"],
+    "linkedForFunctionality": ["Phone Number", "User ID", "Other User Content", "Other Financial Info"],
+    "unlinkedForAnalytics": ["Other Diagnostic Data"],
+    "tracking": false,
+    "published": false,
+    "remainingVerification": "Reconcile final shipped GPS/SDK/device-ID behavior and public policy before publishing; this is not a complete released privacy declaration"
+  },
+  "unfinishedAtObservation": [
+    "No iPhone/iPad screenshots registered",
+    "No reviewer login credentials registered",
+    "App Privacy inventory awaiting verified final shipped behavior",
+    "Seven-day account deletion is being implemented, not production verified"
+  ],
+  "ownerDeletionDecision": "Automatic processing after seven days; minimum repair-dispute records intended for three months, legal basis remains unverified"
+}

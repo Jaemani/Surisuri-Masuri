@@ -1,0 +1,24 @@
+{
+  "date": "2026-10-19",
+  "change": "수리수리마수리 iOS1.0.0 build6을 기존 배포용 서명으로 아카이브하고 App Store Connect에 업로드했다.",
+  "included": [
+    "사용자가 동의하고 시작한 경우에만 켜지는 GPS 이동 기록, 기본 꺼짐 및 수동 재개 경계.",
+    "계정별 기기 저장소와 위치 동의 철회·업로드 중단 경계.",
+    "실제 앱 번들에 검증된 운영 텔레메트리 게이트웨이 주소.",
+    "사용자 승인 원본에서 만든 파란색·남색 서비스 아이콘. 원본·소스·카탈로그·이전build5와 새build6의 실제 컴파일 아이콘이 이미 일치하여 픽셀 수정이나 새 디자인은 하지 않았다.",
+    "새build6 Assets.car의 실제1024px AppIcon 두 rendition도 추출해 확인했다. 승인 소스와 표준화 픽셀이 완전히 일치하며 primary icon 매핑도 AppIcon이다. App Store 관리 헤더의 다른 아이콘 원인은 이 결과만으로 단정하지 않는다."
+  ],
+  "verification": "../evidence/EVD-20261019-003-native-build6-icon.json",
+  "upload": {
+    "completedAtUtc": "2026-10-19T06:47:57Z",
+    "build": "6",
+    "result": "Xcode Organizer Uploaded to Apple 및 아카이브 uploadEvent.state success 확인",
+    "warning": "기존 Hermes 디버그 심볼 누락 경고는 남아 있다. 바이너리 업로드 성공과 구분해 기록했다."
+  },
+  "notClaimed": [
+    "업로드는 Apple 후속 처리 완료, 앱 버전의 build6 선택 또는 공개 출시 완료를 뜻하지 않는다.",
+    "App Store 관리 화면의 다른 아이콘이 캐시 때문이라고 단정하지 않는다. 실제 새 바이너리의 승인 아이콘은 확인했다.",
+    "실제 iPhone Auth/App Attest·GPS lifecycle, 탈퇴 처리 및 심사 계정 게이트를 완료했다고 주장하지 않는다.",
+    "App Review 제출, 인증서 신규 생성·폐기 또는 키체인 보호 완화는 하지 않았다."
+  ]
+}

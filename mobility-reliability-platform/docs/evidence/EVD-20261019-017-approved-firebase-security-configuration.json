@@ -1,0 +1,54 @@
+{
+  "date": "2026-10-19",
+  "projectId": "soo-ri",
+  "approval": "Owner approved the two explicitly described changes after the action-time confirmation request: iOS App Attest registration and minimal server-projection Firestore policy.",
+  "appCheck": {
+    "method": "Existing owner Firebase Console session through Safari/cua",
+    "app": "com.jaemani.surisurimasuri",
+    "platform": "iOS",
+    "provider": "App Attest",
+    "teamId": "JAZ95S4DTM",
+    "tokenTtlHours": 1,
+    "saveClicked": true,
+    "statusAfterSave": "Registered",
+    "savedPanelReopened": true,
+    "savedTeamAndTtlMatch": true,
+    "debugProviderRegistered": false,
+    "authOrServerAppCheckChecksDisabled": false,
+    "actualDeviceTokenAcquisitionVerified": false
+  },
+  "firestore": {
+    "method": "Existing owner Firebase Console Rules Publish; independent read-only Rules API fetch using existing service account",
+    "publishedAt": "2026-10-19T13:16:33.233571Z",
+    "release": "projects/soo-ri/releases/cloud.firestore",
+    "ruleset": "projects/soo-ri/rulesets/95c645b2-6bf5-409e-b722-44d8003fba40",
+    "bytes": 3074,
+    "sha256": "e4d25924e8cb844af45a670b921744703a4bbc74b835ef96afb0408b086c5eda",
+    "byteIdenticalToReviewedLocalPolicy": true,
+    "localPolicyTestsPassed": 22,
+    "directAllow": "Only a valid active institution operator's own membership get and its active tenant get for console discovery.",
+    "allOtherDirectClientReadsListsWritesDenied": true,
+    "serverAdminSdkIamUnchanged": true,
+    "legacyDirectDbCompatibilityNotPreserved": true,
+    "databaseRecordsChangedOrDeleted": false,
+    "priorCliAttempt": "The existing service account could read Rules but its compile/test request returned403. No IAM expansion was performed; the approved existing owner Console was used instead."
+  },
+  "testAccountIsolation": {
+    "ownerDirection": "Test phone accounts must show mock users and be separate from the operational dashboard.",
+    "dedicatedFixtureTenantPlan": "019a0180-1a10-7ef1-8e01-000000000001",
+    "fixtureTenantIdReason": "Fixed UUID-form identifier satisfies normal domain and gateway validators; no validator bypass.",
+    "provisioned": false,
+    "oldTestPhoneMappingsRemoved": false,
+    "actualUsersMovedOrOverwritten": false
+  },
+  "limitations": [
+    "The policy deployment closes the identified broad legacy direct-client allow rules; historical misuse or exposure has not been established or ruled out.",
+    "Configuration registration and local tests do not establish physical-iPhone authentication, GPS or ingestion success.",
+    "No App Review submission, location permission grant, account erasure, data migration or public test link was performed."
+  ],
+  "related": [
+    "EVD-20261019-013-live-legacy-rule-boundary.json",
+    "EVD-20261019-015-native-auth-initialization.json",
+    "EVD-20261019-016-phone-auth-live-configuration.json"
+  ]
+}

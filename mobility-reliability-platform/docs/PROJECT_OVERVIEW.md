@@ -16,7 +16,7 @@
 - archive: [`techforimpact-archive/TFI_CAMPUS_25Spring_Soori-soori`](https://github.com/techforimpact-archive/TFI_CAMPUS_25Spring_Soori-soori)
 - 로컬 참고 코드: `soo-ri`, `soo-ri-admin`, `power_assist_device_helper_backend`
 - 사용 가능한 자산: 적법하게 사용할 수 있는 DB 형식, 수리데이터, 현장 업무 지식, 복지관 관계
-- 사용하지 않는 자산: 기존 상표, UI, 배포 런타임, 기존 앱·백엔드 코드 의존성, 외부 IoT GPS 센서 경로
+- 사용하지 않는 자산: 기존 UI·로고 파일·문구, 배포 런타임, 기존 앱·백엔드 코드 의존성, 외부 IoT GPS 센서 경로. 제품명 `수리수리마수리`는 사용자 승인 명칭으로 사용한다.
 
 archive 경로는 사용자가 제공한 참조 식별자다. 2026-07-21 현재 이 개발 환경의 GitHub 인증으로 저장소 존재·접근 권한을 확인하지 못했으므로, 접근 가능성 자체를 신규 시스템의 요구사항이나 증거로 사용하지 않는다.
 
@@ -78,6 +78,8 @@ archive 경로는 사용자가 제공한 참조 식별자다. 2026-07-21 현재 
 현재 local synthetic 제품 흐름은 수리 접수, 복지관 배정, 수리사 일정·작업·구조화 결과 제출, 복지관 검증 대기까지 이어진다. QR camera와 native 일정 선택 dependency는 Android/iOS export에 포함됐고 WSL web 흐름은 Playwright로 검토했다.
 
 Firebase production 연결, 실제 사용자·복지관·수리사 처리, Android/iPhone의 QR camera와 native picker 조작은 아직 검증하지 않았다. 최신 코드 근거와 제한은 [2026년 8월 제품 증거](evidence/2026-08-product.md)를 우선한다.
+
+2026-08-26에는 `soo-ri` 기존 Firestore 데이터를 삭제 없이 성동구 canonical tenant로 이관하고 local 기관 콘솔의 읽기 projection에 연결했다. 이는 실제 데이터 구조와 조회 연결의 검증이며 production Auth/App Check·Rules·command API, 현장 처리, GPS와 지원금 집행 검증은 아니다. 정확한 count와 보류 항목은 [표준 구조 교정 결과](./data/CANONICAL_FIREBASE_MIGRATION_2026-08-26.md)를 따른다.
 
 ## 6. 최종 사용자 흐름
 

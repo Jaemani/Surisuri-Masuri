@@ -9,6 +9,8 @@
 | [정기보고·회의 운영계획](./REPORTING_AND_MEETING_PLAN.md) | 월 2회 fixed report, 실제 회의·증거·시각 산출물 |
 | [데이터·ML·AI 실행계획](./DATA_ML_AI_PLAN.md) | 데이터 계보, 품질 모델, 신뢰성 모델, Fact/agent |
 | [릴리스·파일럿·최종 데모 계획](./RELEASE_PILOT_DEMO_PLAN.md) | 환경 승격, 현장 운영, 발표·포트폴리오 |
+| [2026-08-15 스토어 출시 정책 준비도](./RELEASE_POLICY_READINESS_2026-08-15.md) | Apple·Google 정책, 서명·개인정보·삭제·background location 출시 차단 게이트 |
+| [2026-09-05 iOS App Store 출시 검토](./APP_STORE_RELEASE_REVIEW_2026-09-05.md) | 실제 Firebase 연결 상태, iOS build 증거, Apple 심사 P0/P1 차단 항목 |
 | [위험 등록부](./RISK_REGISTER.md) | 위험 신호, 예방·대응, 승격 차단 조건 |
 
 ## 우선순위 충돌 시

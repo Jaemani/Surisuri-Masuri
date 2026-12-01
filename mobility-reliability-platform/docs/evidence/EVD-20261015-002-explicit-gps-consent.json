@@ -1,0 +1,45 @@
+{
+  "date": "2026-10-15",
+  "scope": "Source-only explicit GPS opt-in implementation; all test identities and coordinates are synthetic.",
+  "checks": {
+    "mobileFullUnitSuite": "330 passed, 33 files",
+    "mobileTypecheck": "pass",
+    "iosSourceExport": "pass; Expo SDK57 Metro bundled 840 modules to /tmp/surisuri-explicit-gps-ios-source-export-20261015; unsigned JavaScript/assets export only, not native build or runtime E2E",
+    "backendFullOrdinarySuite": "79 passed, 36 Firestore tests skipped without emulator",
+    "backendTypecheck": "pass",
+    "firebaseBundle": "pass; build only, not deployment",
+    "newConsentCombinedEmulatorRun": "12 passed: 9 policy/HTTP tests plus 3 Firestore tests",
+    "emulatorProject": "demo-domain-command",
+    "emulatorJava": "/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home",
+    "emulatorCommand": "rtk proxy env JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home PATH=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home/bin:$PATH pnpm --filter @mobility-reliability/domain-command exec firebase emulators:exec --config ../../firebase.json --project demo-domain-command --only firestore \"pnpm exec vitest run test/precise-location-consent-emulator.test.ts test/precise-location-consent.test.ts\"",
+    "emulatorCwd": "/Users/jaeman/Codes/Surisuri-Masuri/mobility-reliability-platform"
+  },
+  "verifiedCases": [
+    "Cold restore stops an existing background registration, requests no OS permission and never resumes capture.",
+    "Explicit start grants current-policy consent before the OS permission prompt; idle background settings cannot start capture.",
+    "Offline revoke stops capture before network and retains the same UID-bound idempotency key across retry.",
+    "Withdrawn state and the retry command persist atomically; server acknowledgement removes only the retry command, leaving uploads disabled until explicit acknowledged re-grant. A stale acknowledgement cannot remove another command.",
+    "Account switch during a permission prompt prevents native capture start.",
+    "A revoke during a slow consent grant is serialized after the grant and cancels the subsequent OS permission prompt/capture start.",
+    "Pending revocation prevents lease/authentication; account switch prevents old queued send; stop/revoke aborts in-flight transport and prevents applying its receipt to another epoch.",
+    "Old UID cannot obtain new UID credentials, including a switch during deletion-status checking; pending deletion suppresses upload credentials.",
+    "Per-UID database selection is serialized; legacy common database is quarantined; withdrawal deletes only the selected database.",
+    "Concurrent grant retries create one immutable revision; revoke changes current state and old-consent new trip start is rejected.",
+    "New manual trips reuse a fully validated current same-policy consent revision, preserving prior offline trip authorization. Re-grant after revoke creates a new revision. Missing/foreign/corrupt current revisions fail closed for grant while revoke remains available.",
+    "Consent commands reject overposted beneficiary/UID fields, old policy, missing credentials, non-beneficiary role, pending deletion, changed person membership and disallowed App Check app."
+  ],
+  "remainingGates": [
+    "Real iPhone release-build phone auth/App Attest, location prompts, foreground/background sampling, lock screen, termination/reboot, offline revoke/reconnect, logout/account-switch and UI inspection.",
+    "Root-owned deployment of consent/install/start/end/projection endpoints and authenticated production gateway, followed by least-privilege and unauthenticated-denial checks.",
+    "No claim that client cancellation reverses a request already admitted by the server; server transaction guards remain necessary.",
+    "Review raw-location retention and physical-deletion promises against production bucket policy and controller responsibility.",
+    "No deployment, signing, build-number change, native archive/upload or App Store submission was performed by this workstream."
+  ],
+  "expoReferences": [
+    "https://docs.expo.dev/versions/v57.0.0/",
+    "https://docs.expo.dev/versions/v57.0.0/sdk/location/",
+    "https://docs.expo.dev/versions/v57.0.0/sdk/task-manager/"
+  ],
+  "decision": "../decisions/ADR-0069-explicit-gps-authority-and-account-isolation.md",
+  "relatedUpdate": "../product-updates/UPD-20261015-02-explicit-gps-consent.json"
+}

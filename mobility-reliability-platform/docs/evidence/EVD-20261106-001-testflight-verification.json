@@ -1,0 +1,36 @@
+{
+  "date": "2026-11-06",
+  "scope": "Latest mobility prediction and mobile workflows before TestFlight upload",
+  "mobileUnitTests": { "passed": 403, "failed": 0 },
+  "mobileTypecheck": "passed",
+  "browserFlows": { "passed": 8, "failed": 0, "project": "mobile-chromium" },
+  "browserScope": ["GPS stop layout", "narrow beneficiary tabs", "maintenance to repair request", "help", "repairer entry", "recording transition", "repair/support/repairer workspaces", "mobility scenarios to part-specific consultation"],
+  "signingProbe": {
+    "method": "Sign a temporary copy of a system executable using the existing Apple Distribution identity",
+    "result": "errSecInternalComponent",
+    "identityPresent": true,
+    "privateKeySettingsChanged": false
+  },
+  "intendedBuild": "1.0.0 (11)",
+  "archiveState": "GUI_archive_succeeded",
+  "executionContextComparison": {
+    "automationManager": "Background",
+    "automationKeychainSettingsRead": "User interaction is not allowed",
+    "automationSigning": "errSecInternalComponent",
+    "guiXcodeArchive": "succeeded",
+    "securitySettingsWeakened": false,
+    "GUIArchiveBuildNumber": "10",
+    "uploadState": "completed_with_nonblocking_Hermes_dSYM_warning",
+    "uploadedBuildNumber": "11"
+  },
+  "testFlightUploaded": true,
+  "uploadedArchiveContainsMobilityPredictionUI": true,
+  "testFlightGroupAssignmentVerified": true,
+  "testFlightGroup": "출시 전 아이폰 점검",
+  "testFlightBuildStatus": "Testing",
+  "testFlightGroupTesterCount": 1,
+  "accountDeviceStatusObserved": "Installed 1.0.0 (11), iPhone 12",
+  "groupAssignmentBlocker": null,
+  "uploadWarning": "Missing dSYM for hermesvm.framework; application upload completed",
+  "limitations": ["Browser flows use isolated example data, not real GPS receipt evidence", "Code signing requires Mac keychain access", "No public App Store review submission performed"]
+}

@@ -1,5 +1,16 @@
 # 증거 인덱스 운영
 
+- [점검·관리 탭과 GPS 종료 레이아웃 (2026-10-22)](./EVD-20261022-003-maintenance-tab.json)
+- [시연 계정 이름·수리 이력 보강 (2026-10-22)](./EVD-20261022-004-review-fixture-enrichment.json)
+- [테스트 전화번호 교체 (2026-10-22)](./EVD-20261022-002-review-credential-rotation.json)
+
+- [기존 수리 기록 예측 재평가·기준선 비교 (2026-10-22)](./EVD-20261022-001-repair-prediction-audit.json)
+- [iOS App Check 네이티브 초기화 누락 교정 (2026-10-19)](./EVD-20261019-021-native-appcheck-bootstrap.json)
+
+- [서명된 iOS 빌드8 내부 TestFlight 업로드 (2026-10-19)](./EVD-20261019-020-internal-build8.json)
+
+- [로고 파랑·남색 공통 팔레트 검증 (2026-10-19)](./EVD-20261019-019-logo-palette-verification.json)
+
 증거는 제품 업데이트, 인시던트, 사람 대상 리포트의 **실제 주장**을 검증할 수 있게 하는 자료다. 이 디렉터리는 설명 없는 파일 보관함이 아니라 증거의 출처·환경·무결성·사용처를 기록하는 인덱스다.
 
 ## 증거가 필요한 경우

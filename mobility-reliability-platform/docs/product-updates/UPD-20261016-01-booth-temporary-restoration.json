@@ -1,0 +1,9 @@
+{
+  "date": "2026-10-16",
+  "change": "Temporarily reopened the two existing public booth sites at the owner's explicit request.",
+  "environment": "Firebase Hosting soo-ri; preserved static booth mock exports.",
+  "behavior": "Original beneficiary/repairer role links, console address and archived QR links are available again without login. No UI/source rebuild or production-data connection added.",
+  "verified": "Five public URLs HTTP 200; Chromium three-role navigation checks and screenshot inspection passed. Matching WebKit browser not installed, so no new WebKit/iPhone test claim.",
+  "limits": "No automatic close time configured. General retirement guards remain enabled; explicit temporary deployment configuration added.",
+  "evidence": "../evidence/EVD-20261016-001-booth-temporary-restoration.json"
+}

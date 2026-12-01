@@ -1,0 +1,9 @@
+{
+  "date": "2026-10-19",
+  "environment": "soo-ri production Cloud Run us-central1; owner-approved repository and GPS bucket settings.",
+  "change": "Deployed non-root telemetry gateway with Cloud Run-safe health/readiness routes. Applied repository-scoped upload permission and GPS raw soft-delete=0.",
+  "verification": "Full Go suite passed; live /health and /ready200, unauthenticated ingestion401. No real-user GPS write or account erasure performed.",
+  "excluded": "Physical-device E2E, automatic full-copy erasure, Apple processing and App Review submission remain unverified/incomplete.",
+  "review": "Agent verification; physical-device and owner inventory checks remain.",
+  "evidence": "../evidence/EVD-20261019-001-gateway-production.json"
+}

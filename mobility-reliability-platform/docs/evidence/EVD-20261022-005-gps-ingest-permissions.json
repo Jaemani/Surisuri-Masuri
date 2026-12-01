@@ -1,0 +1,35 @@
+{
+  "id": "EVD-20261022-005",
+  "date": "2026-10-22",
+  "title": "GPS ingest runtime permissions corrected; physical upload confirmation pending",
+  "observed": {
+    "cloudLogging": "Owner console showed app9 POST /v1/telemetry/batches HTTP503 while endTelemetryTrip returned200.",
+    "reviewTenant": { "endedTrips": 2, "ingestReceipts": 0, "rawObjects": 0 },
+    "runtimeFirestoreBefore": 403,
+    "runtimeStorageBefore": []
+  },
+  "approvedCorrection": {
+    "principal": "surisuri-telemetry-runtime@soo-ri.iam.gserviceaccount.com",
+    "firestoreRole": "projects/soo-ri/roles/surisuriTelemetryIngest",
+    "firestorePermissions": ["datastore.databases.get", "datastore.entities.get", "datastore.entities.list", "datastore.entities.create", "datastore.entities.update"],
+    "firestoreCondition": "resource.name == \"projects/soo-ri/databases/(default)\"",
+    "storageRole": "projects/soo-ri/roles/surisuriTelemetryStorage",
+    "storageScope": "soo-ri-telemetry-raw bucket only, direct non-inherited binding verified in owner console",
+    "storagePermissions": ["storage.objects.create", "storage.objects.get"],
+    "excluded": "No deletion, storage listing, public access, other bucket access or administrator role added."
+  },
+  "verification": {
+    "method": "Existing authorized service-account impersonation; tokens kept in memory and never printed",
+    "runtimeFirestoreAfter": 200,
+    "runtimeStoragePermissionTest": {"http": 200, "granted": ["storage.objects.create", "storage.objects.get"], "notGranted": ["storage.objects.delete", "storage.objects.list"]},
+    "bucketPublicAccess": "Not public; public access prevention retained",
+    "physicalIngestAfterCorrection": "Pending owner reopening installed app. Latest read-only counts remain receipts0/rawObjects0; no synthetic GPS uploaded as evidence.",
+    "mobileUnitTests": 401,
+    "mobileTypecheck": "pass",
+    "browserRegression": "After starting the local server, all7 mobile Chromium flows passed in24.4seconds without screenshot baseline updates; includes320/390/430px GPS control layout and zero-coordinate completion copy",
+    "documentationChecks": "320 Markdown local-link files and285 integrity files pass; git diff --check pass"
+  },
+  "sourceOnlyChanges": ["Retry queued upload every30seconds while foreground/current account and on returning to foreground", "Distinguish zero GPS coordinates from locally saved coordinates and queued transfer; do not infer server acknowledgement from zero pending count"],
+  "release": "Build10 processed and selected in submission draft. Current upload retry/message edits are not included in build10; no public review submission claimed.",
+  "related": ["../incidents/INC-20261022-01-gps-ingest-unavailable.json", "../product-updates/UPD-20261022-05-gps-upload-retry.json"]
+}

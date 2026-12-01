@@ -1,0 +1,32 @@
+{
+  "date": "2026-10-19",
+  "appAppleId": "6818762810",
+  "bundleId": "com.jaemani.surisurimasuri",
+  "method": "Authenticated Safari App Store Connect UI using cua; existing owner session. No credential extraction.",
+  "testFlight": {
+    "version": "1.0.0",
+    "build": "7",
+    "internalGroup": "출시 전 아이폰 점검",
+    "groupId": "add0d636-876c-4268-aa83-738c1ada3d5e",
+    "buildStatusObserved": "Testing; expires in 90 days",
+    "groupCountsAfterReload": { "testers": 1, "builds": 1 },
+    "ownerTesterStatusAfterReload": "Invited; Oct 19, 2026",
+    "publicTestingLinkCreated": false,
+    "externalTestersAdded": false
+  },
+  "handoff": {
+    "ownerReportedMacUnlockedAndTestFlightReady": true,
+    "requestedAction": "Owner opens their TestFlight invitation on iPhone, installs version 1.0.0 (7), and reports the first visible screen.",
+    "physicalInstallationVerified": false,
+    "realLoginVerified": false,
+    "manualGpsVerified": false,
+    "phoneUiControlAvailable": false
+  },
+  "submittedForAppReview": false,
+  "relatedEvidence": ["EVD-20261019-010-native-privacy-phone-consent.json"],
+  "limitations": [
+    "TestFlight group membership and invitation do not establish installation or successful authentication.",
+    "Owner must enter their SMS code and deliberately consent before any real location test.",
+    "No real location collection, device permission grant, or account erasure was performed in this handoff."
+  ]
+}

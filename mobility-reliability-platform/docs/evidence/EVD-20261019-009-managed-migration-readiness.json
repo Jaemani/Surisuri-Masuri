@@ -1,0 +1,62 @@
+{
+  "date": "2026-10-19",
+  "status": "actual-input-staged-dry-run-passed-no-migration-no-activation",
+  "readOnlyProductionChecks": {
+    "fixedExportRows": 134,
+    "projectedSourceRepairs": 136,
+    "sourceFields": ["vehicleId", "document ID used privately for HMAC comparison"],
+    "repairTokenMatches": 134,
+    "deviceTokenMatches": 134,
+    "missingSourceRows": 0,
+    "selectedTenantDeviceGroups": 21,
+    "selectedTenantCanonicalDeviceAliasMatches": 21,
+    "managedTargetExists": false,
+    "rawIdentifiersOrKeyPrinted": false,
+    "limits": "Source-alias/key binding and selected-tenant canonical device alias coverage only; not date/component revalidation or permission to publish analysis."
+  },
+  "privateGeneratedRecords": {
+    "datedBaseline": "artifacts/private/managed-research-baseline-20261019.json",
+    "controllerInventory": "artifacts/private/managed-research-inventory-20261019.json",
+    "mode": "0600, gitignored, no raw identity rows or key bytes",
+    "originalDatasetKeyAndManifest": "unchanged",
+    "inventoryFinalAttested": false
+  },
+  "actualDryRun": {
+    "command": "rtk proxy node scripts/plan-managed-research-migration.mjs --inventory-file=/Users/jaeman/Codes/Surisuri-Masuri/mobility-reliability-platform/artifacts/private/managed-research-inventory-20261019.json",
+    "target": "managedResearchExports/active",
+    "createOnly": true,
+    "status": "staged",
+    "documentBytes": 50560,
+    "planDigest": "c79ac8709aff11132bacbd99d380c34c2093de827adf4385aa9a25ca2507d712",
+    "rows": 134,
+    "managedArtifactCandidates": 3,
+    "enumeratedControllerCopyCandidates": 6,
+    "enumeratedConsumers": 3,
+    "cloudWrites": 0,
+    "originalLocalWrites": 0,
+    "localDeletes": 0,
+    "activationAllowed": false,
+    "legacyBaselineHandling": "Exact dated private proof supplements only missing manifest key/ledger baseline fields in memory. Contradictory baselines reject. No source manifest repair occurs."
+  },
+  "scope": {
+    "controllerManaged": "Explicitly enumerated team-controlled dataset, local reports, console source/builds, project-controlled deployments and archives; processors belong in this inventory too.",
+    "independentControllers": "Identify actual disclosures and applicable notification/recipient duties separately. No universal absence-of-external-copy claim is made or demanded.",
+    "historicalAggregateEvidence": "Review whether aggregate-only historical evidence remains personal/linkable and retain or regenerate with a documented basis; do not blindly remove unrelated lineage.",
+    "differentLineage": "reliabilityComparisonArtifact.json has a different source dataset hash and is not a target of this export lineage."
+  },
+  "newSourceRegressionFix": "DeletionStore finish and completed-cleanup paths now remove exportErasure child receipts before the UID parent is removed; otherwise the new receipt would remain an identifying orphan.",
+  "tests": {
+    "localErasureAndStagingNode": { "passed": 12, "failed": 0 },
+    "managedAndDeletionFirestoreEmulator": { "passed": 8, "failed": 0, "project": "demo-domain-command", "host": "127.0.0.1:18080", "auth": "stub only; no actual Firebase Auth deletion" },
+    "fullWorkerFixture": "Repeated request keeps deadline; cancellation prevents claim; new generation persists scope; STAGED/unmanaged export blocks without personal/Auth changes; safe retry verifies managed receipt before synthetic personal cleanup/Auth stub; unrelated tenant preserved; UID-bound receipt and plan children removed.",
+    "domainTypecheck": "passed",
+    "firebaseBundle": { "load": "passed", "registeredFunctions": 35, "bytes": 229102, "sha256": "7d0f6ec2579ae5d70345d7ad366063c6c3a3fb32528ab44c48a80f76fffdb2c7", "deployed": false }
+  },
+  "reviewableNextMutationPlanNotExecuted": {
+    "reads": ["Fixed private dataset/manifest/key/exclusions", "Dated private baseline and explicit inventory", "Three exact JSON artifact candidates", "Managed target existence"],
+    "firstPossibleWrite": "Only create managedResearchExports/active as STAGED with exact reviewed plan digest and absent-target precondition. Do not overwrite an existing document. It contains the controlled export/key/exclusions/artifact payloads; direct client Rules remain denied.",
+    "notPartOfFirstWrite": ["No original file deletion or overwrite", "No source Auth or beneficiary mutation", "No READY/inventory-complete flags", "No deployment", "No worker activation"],
+    "laterSeparateGates": ["Review exact controller copy dispositions and approve the managed inventory", "Retire or regenerate controlled old copies and deploy consumers", "Register approved tenant/artifact version metadata", "Validate deployed isolated lifecycle before flags may change"]
+  },
+  "notPerformed": ["Managed Firestore document creation", "Original data/key/manifest overwrite", "Real account deletion", "Old copy retirement", "Backend or console deployment", "Deletion flag activation", "App Review submission"]
+}

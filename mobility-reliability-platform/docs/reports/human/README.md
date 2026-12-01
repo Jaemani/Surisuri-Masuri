@@ -140,3 +140,5 @@
 | [HR-20260813-25](./HR-20260813-25-report-claim-binding-review.md) | report claim 저장 경계 | `generated` |
 | [HR-20260813-26](./HR-20260813-26-report-run-lifecycle-review.md) | R12 생성·검토·발행 상태 | `generated` |
 | [HR-20260813-27](./HR-20260813-27-mobile-session-summary.md) | 모바일 주행 종료 결과 | `generated` |
+| [HR-20260815-01](./HR-20260815-01-ios-simulator-product-audit.md) | iOS Simulator 모바일 제품 경험·큰 글씨 감사 | `generated` |
+| [HR-20260824-01](./HR-20260824-01-core-technical-update-through-october.md) | 핵심 기술 업데이트 중간발표·10월 계획 | `generated` |

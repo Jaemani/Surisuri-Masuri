@@ -177,6 +177,8 @@ Cloud Functions의 기기 상세 조회는 URL 값을 먼저 Firestore document 
 
 ## 현재 작업공간의 데이터 파일 상태
 
+2026-08-26 `soo-ri` Firestore 연결에서 현재 collection count와 관계를 직접 재검증하고 추가형 표준 구조 이관을 수행했다. 원본 파일 export가 아니라 live read 기반 manifest이므로 아래의 파일 부재 설명은 여전히 유효하다. 실제 확인 결과와 canonical count는 [성동구 Firebase 표준 구조 교정 결과](./CANONICAL_FIREBASE_MIGRATION_2026-08-26.md)를 따른다.
+
 - **실제 수리 이력 전체 export(문서에서 언급된 약 550건 포함)는 현재 작업공간에 없다.**
 - **신규 모바일 기기에서 수집한 원본 GPS 위치 샘플도 현재 작업공간에 없다.**
 - 운영 MongoDB/Firestore snapshot, 레코드 수 manifest, 데이터 사전도 없다.

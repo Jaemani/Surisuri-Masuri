@@ -1,0 +1,120 @@
+{
+  "date": "2026-10-19",
+  "securityReleaseStatus": "BLOCKED_SEV1_INVESTIGATING",
+  "incident": "INC-20261019-01",
+  "liveSource": {
+    "ruleset": "projects/soo-ri/rulesets/e875c835-3acc-43e0-8c0d-d7c07649a276",
+    "bytes": 994,
+    "sha256": "113aca43a6c813e6e177106f168fb229971b8dbfbf241f13a29eeea529b64d21",
+    "fixture": "../../packages/firebase-rules/test/fixtures/live-legacy-20261019.rules",
+    "capture": "Existing service-account read-only Rules API; no browser credentials; no rules deployment",
+    "semantics": "Four explicit nonrecursive legacy roots permit authenticated read/write without ownership/membership; station read and own welfare-report read are separately scoped. No recursive/global allow exists, so the managed research root is implicitly denied."
+  },
+  "redSignal": {
+    "firstRun": "FAILED: another synthetic authenticated user read the synthetic owner record although assertFails expected denial",
+    "environment": "Loopback Firestore emulator, demo-live-legacy-audit project; no production data/access exercise",
+    "recordedRegression": "Eight explicit test.fails cases keep the unresolved live expectation visible: users/vehicles/repairs/selfChecks cross-user read and write.",
+    "actualExploitationOrExposureClaimed": false
+  },
+  "privateStagedBoundaryProof": {
+    "test": "packages/firebase-rules/test/legacy-live-boundary.test.js",
+    "authenticatedContexts": [
+      "unlinked",
+      "reviewer fixture",
+      "beneficiary claims",
+      "repairer claims",
+      "admin claims",
+      "foreign-tenant admin claims"
+    ],
+    "unauthenticatedContext": true,
+    "paths": [
+      "managedResearchExports/active",
+      "managedResearchExports/active/private/fixture"
+    ],
+    "operations": [
+      "get",
+      "list",
+      "create",
+      "update",
+      "delete"
+    ],
+    "denials": 70,
+    "result": "All denied under the exact captured historical source",
+    "scopeLimit": "Permits consideration of one private STAGED copy only. It does not fix legacy personal-data access, authorize READY, retire any copy or complete a release gate."
+  },
+  "proposedScopedCandidate": {
+    "file": "../../packages/firebase-rules/test/fixtures/proposed-server-only-legacy.rules",
+    "sha256": "bc0a993c9b3120c454f5b0e98a8b4bda6283116f879703f533656ccd3a301ee1",
+    "behavior": "Deny direct client access to the four personal legacy roots; preserve existing authenticated station read and own welfare-report read; explicitly deny managed/deletion and unknown roots.",
+    "verified": "Eight cross-user read/write denials; owner direct reads also deny; preserved read exceptions still work.",
+    "compatibilityImpact": "Old direct-DB client functionality may stop. Owner decision is required before policy selection/deployment.",
+    "approved": false,
+    "deployed": false
+  },
+  "characterizationResults": {
+    "normalPassed": 16,
+    "knownLiveExpectedFailures": 8,
+    "unexpectedFailures": 0,
+    "testCount": 24,
+    "meaning": "Successful characterization is NOT a green security release result."
+  },
+  "stagedImporterAdmission": {
+    "historicalExactHashPinned": true,
+    "readOnlyRevalidation": "Read current deployed rules twice; require exact pinned source and unchanged ruleset; no arbitrary hash flag or automatic remote approval.",
+    "otherMandatoryChecks": "Exact plan/project/dated staging-only authorization; current key/dataset/tenant HMAC lineage; unchanged local inputs; absent target; atomic Admin create-only.",
+    "resultFlags": {
+      "fullReleaseAuthorized": false,
+      "legacyClientIncidentResolved": false,
+      "activationAllowed": false
+    },
+    "actualLiveImportExecuted": false,
+    "newProductionExactHashPinned": "e4d25924e8cb844af45a670b921744703a4bbc74b835ef96afb0408b086c5eda"
+  },
+  "notPerformed": [
+    "Legacy or canonical production Rules deployment",
+    "Actual cross-user production data access",
+    "Real account creation or deletion",
+    "Original record mutation",
+    "Owner inventory-complete attestation",
+    "READY or deletion flag activation"
+  ],
+  "related": [
+    "../incidents/2026-10-19-sev1-live-legacy-owner-boundary.md",
+    "EVD-20261019-011-staged-import-guard.json",
+    "../../release/account-erasure-activation-gates.json"
+  ],
+  "finalCandidateAfterOwnerDirection": {
+    "ownerDirection": "Root relayed the user's instruction to normalize security; preserving legacy broad direct-client access is not a requirement.",
+    "canonicalSource": "../../firestore.rules",
+    "reviewedCopy": "../../release/firestore.server-projections-only.rules",
+    "sha256": "e4d25924e8cb844af45a670b921744703a4bbc74b835ef96afb0408b086c5eda",
+    "deploymentWiring": "firebase.json still selects root firestore.rules, now the minimal policy; production test requires exact reviewed-copy equality. Previous400line policy moved unchanged into labelled historical fixture.",
+    "directAllow": "Only get of the requesting active time-valid case_worker/tenant_admin's own membership and corresponding active tenant. Withdrawal pending/processing/failed/completed blocks bootstrap; cancelled may resume.",
+    "allOtherClientData": "All direct legacy/canonical business/private/welfare/station/research reads, all lists and all writes denied.",
+    "productionPolicyEmulator": {
+      "passed": 22,
+      "failed": 0,
+      "scope": "Bootstrap minimal gets; malformed/expired/future/wrong UID/wrong tenant/unknown role; withdrawal states; client data denial; real Admin SDK projection HTTP handler reads scoped DTO.",
+      "externalAuthVerifier": "Synthetic stub at token/AppCheck verification boundary only; no production Auth user/session created."
+    },
+    "deployed": false,
+    "incidentResolved": false,
+    "decision": "../decisions/ADR-0071-server-projection-firestore-boundary.md"
+  },
+  "finalVerification": {
+    "domainPurePassed": 83,
+    "domainEmulatorPassed": 41,
+    "nodePassed": 22,
+    "productionPolicyPassed": 22,
+    "rulesSuiteNormalPassed": 84,
+    "rulesSuiteKnownLiveExpectedFailures": 8,
+    "rulesSuiteUnexpectedFailures": 0,
+    "docsLinksFiles": 301,
+    "docsIntegrityFiles": 282,
+    "bundleSha256": "7d0f6ec2579ae5d70345d7ad366063c6c3a3fb32528ab44c48a80f76fffdb2c7",
+    "bundleBytes": 229102,
+    "registeredExports": 35,
+    "deployments": 0,
+    "liveDataWrites": 0
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "date": "2026-10-15",
+  "change": "Retired public booth distribution and stopped QR/build/publish/capture entry points.",
+  "scope": ["surisuri-booth site identifier", "surisuri-booth-console site identifier", "booth command guard", "empty Firebase hosting targets", "historical guide and evidence notices"],
+  "behavior": "All five booth scripts and explicit booth publishing/package aliases fail with BOOTH_RETIRED. No replacement public site or QR is created.",
+  "preserved": ["original data", "local screenshots", "recordings", "historical QR archives", "mobile/console local demo repositories for automated tests", "support and privacy public pages"],
+  "history": "Historical deployment IDs and screenshots remain evidence of past behavior only. Guides and evidence no longer distribute live booth URLs.",
+  "hostingVerification": "Root agent owns remote hosting disable and independent HTTP verification; this update alone does not claim server-side removal is verified.",
+  "evidence": "../evidence/EVD-20261015-004-booth-retirement.json"
+}
