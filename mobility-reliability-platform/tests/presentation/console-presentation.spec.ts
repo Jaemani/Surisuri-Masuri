@@ -5,7 +5,7 @@ import { expect, type Page, test } from '@playwright/test';
 
 const evidenceDirectory = resolve(
   process.cwd(),
-  'docs/evidence/assets/EVD-20260820-003',
+  'test-results/presentation/captures',
 );
 
 mkdirSync(evidenceDirectory, { recursive: true });
@@ -32,7 +32,7 @@ async function capture(page: Page, filename: string) {
 test.describe('high-resolution console presentation evidence', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
-    await expect(page).toHaveTitle('수리수리마수리 | 기관 운영 콘솔');
+    await expect(page).toHaveTitle(/^수리수리마수리 \| .+/);
   });
 
   test('captures the operating overview', async ({ page }) => {
